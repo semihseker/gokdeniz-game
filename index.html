@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Gökdeniz Şeker'in tasarladığı 2D Kıllı Karateci Maymunlar Çöl Dövüşü Oyunu! Tırı, Hırs, Keko, Peki, Teki, Keki ve Göko çölde kapışıyor." />
+  <meta name="description" content="Gökdeniz Şeker'in tasarladığı 2D Kıllı Karateci Maymunlar Çöl Dövüşü Oyunu! Tırı, Hırs, Keko, Peki, Teki, Keki, Göko ve Barney İTİ çölde kapışıyor." />
   <meta name="theme-color" content="#2b1d12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -401,10 +401,9 @@ html, body {
   justify-content: space-between;
 }
 
-.fighter-card:last-child { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 12px; }
 .fighter-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -438,8 +437,8 @@ html, body {
 }
 
 .fighter-portrait {
-  width: 58px;
-  height: 58px;
+  width: min(58px, 100%);
+  aspect-ratio: 1;
   border-radius: 10px;
   background: #e6b877;
   border: 1px solid rgba(255, 225, 170, 0.35);
@@ -619,13 +618,13 @@ html, body {
           </div>
 
           <div class="mode-switch">
-            <button id="mode-tourney" class="mode-btn active" type="button">🏆 Çöl Turnuvası (6 Maç)</button>
+            <button id="mode-tourney" class="mode-btn active" type="button">🏆 Çöl Turnuvası (7 Maç)</button>
             <button id="mode-single" class="mode-btn" type="button">⚔️ Tek Maç (Rakip Seç)</button>
           </div>
 
           <div class="picker-label">
             <span>Senin Savaşçın</span>
-            <span>7 savaşçı</span>
+            <span>8 savaşçı</span>
           </div>
           <div id="fighter-grid" class="fighter-grid"></div>
 

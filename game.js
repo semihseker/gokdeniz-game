@@ -18,6 +18,7 @@
     { id: 'teki', name: 'Teki', skinLabel: 'Kıllı Karateci Maymun' },
     { id: 'keki', name: 'Keki', skinLabel: 'Kıllı Karateci Maymun' },
     { id: 'goko', name: 'Göko', skinLabel: 'Turuncu Karateci', sprite: 'goko_' },
+    { id: 'barney', name: 'Barney İTİ', skinLabel: 'Kapüşonlu Dövüşçü', sprite: 'barney_', icon: '🐶' },
   ];
 
   const STAGE = {
@@ -33,11 +34,17 @@
   const ASSET_PATHS = window.EMBEDDED_ASSETS || {
     bg: './assets/desert_bg.jpg',
     goko_idle: './assets/goko_idle.png',
+    barney_idle: './assets/barney_idle.png',
     goko_portrait: './assets/goko_portrait.png',
+    barney_portrait: './assets/barney_portrait.png',
     goko_kick: './assets/goko_kick.png',
+    barney_kick: './assets/barney_kick.png',
     goko_slap: './assets/goko_slap.png',
+    barney_slap: './assets/barney_slap.png',
     goko_jump: './assets/goko_jump.png',
+    barney_jump: './assets/barney_jump.png',
     goko_hurt: './assets/goko_hurt.png',
+    barney_hurt: './assets/barney_hurt.png',
 
     portrait: './apple-touch-icon.png',
     idle: './assets/monkey_idle.png',
@@ -517,7 +524,7 @@
       btn.type = 'button';
       btn.id = `pick-p2-${f.id}`;
       btn.className = `enemy-pill${state.selectedP2 === idx ? ' selected' : ''}`;
-      btn.textContent = `${f.sprite ? '🥋' : '🐒'} ${f.name}`;
+      btn.textContent = `${f.icon || (f.sprite ? '🥋' : '🐒')} ${f.name}`;
       btn.addEventListener('click', () => {
         sfx.unlock();
         state.selectedP2 = idx;
