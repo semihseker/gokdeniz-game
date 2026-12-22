@@ -10,7 +10,6 @@
     TORNADO_INTERVAL: 11.0, // 11 saniyede bir gelir
   };
 
-  // Gökdeniz'in belirlediği 6 karakter (hepsi aynı Kıllı Karateci Maymun dış görünüşüne sahip)
   const ROSTER = [
     { id: 'tiri', name: 'Tırı', skinLabel: 'Kıllı Karateci Maymun' },
     { id: 'hirs', name: 'Hırs', skinLabel: 'Kıllı Karateci Maymun' },
@@ -18,6 +17,7 @@
     { id: 'peki', name: 'Peki', skinLabel: 'Kıllı Karateci Maymun' },
     { id: 'teki', name: 'Teki', skinLabel: 'Kıllı Karateci Maymun' },
     { id: 'keki', name: 'Keki', skinLabel: 'Kıllı Karateci Maymun' },
+    { id: 'goko', name: 'Göko', skinLabel: 'Turuncu Karateci', sprite: 'goko_' },
   ];
 
   const STAGE = {
@@ -32,6 +32,13 @@
   // Görsel Varlık Yükleyici (Nano Banana ile üretilen gerçek 2D oyun görselleri)
   const ASSET_PATHS = window.EMBEDDED_ASSETS || {
     bg: './assets/desert_bg.jpg',
+    goko_idle: './assets/goko_idle.png',
+    goko_portrait: './assets/goko_portrait.png',
+    goko_kick: './assets/goko_kick.png',
+    goko_slap: './assets/goko_slap.png',
+    goko_jump: './assets/goko_jump.png',
+    goko_hurt: './assets/goko_hurt.png',
+
     portrait: './apple-touch-icon.png',
     idle: './assets/monkey_idle.png',
     slap: './assets/monkey_slap.png',
@@ -150,8 +157,7 @@
   const sfx = new ArcadeAudio();
 
   // Nano Banana "Kıllı Karateci Maymun" Sprite Çizici
-  // Tüm 6 karakter birebir aynı dış görünüşü paylaşır!
-  function drawMonkeySprite(ctx, opts) {
+  function drawFighterSprite(ctx, opts) {
     const {
       x,
       y,
@@ -202,7 +208,7 @@
       squashY = 1 + breath * 0.022;
     }
 
-    const img = IMAGES[spriteKey] || IMAGES.idle;
+    const img = IMAGES[(opts.sprite || '') + spriteKey];
 
     ctx.save();
     ctx.translate(x, y);
@@ -471,7 +477,6 @@
     tornadoQueued: false,
   };
 
-  // Karakter Seçim Kartları (Hepsi aynı Nano Banana Kıllı Karateci Maymun portresini kullanır!)
   function renderCharacterSelect() {
     fighterGridEl.innerHTML = '';
     ROSTER.forEach((f, idx) => {
@@ -481,7 +486,7 @@
       card.className = `fighter-card${state.selectedP1 === idx ? ' selected-p1' : ''}`;
 
       const portraitImg = document.createElement('img');
-      portraitImg.src = ASSET_PATHS.portrait;
+      portraitImg.src = ASSET_PATHS[(f.sprite || '') + 'portrait'];
       portraitImg.alt = `${f.name} - ${f.skinLabel}`;
       portraitImg.className = 'fighter-portrait';
 
@@ -512,7 +517,7 @@
       btn.type = 'button';
       btn.id = `pick-p2-${f.id}`;
       btn.className = `enemy-pill${state.selectedP2 === idx ? ' selected' : ''}`;
-      btn.textContent = `🐒 ${f.name}`;
+      btn.textContent = `${f.sprite ? '🥋' : '🐒'} ${f.name}`;
       btn.addEventListener('click', () => {
         sfx.unlock();
         state.selectedP2 = idx;
@@ -767,7 +772,7 @@
         } else {
           eyebrow.textContent = 'ÇÖL TURNUVASI ŞAMPİYONU!';
           title.textContent = `👑 EFSANE ${state.player.info.name.toUpperCase()}!`;
-          desc.textContent = 'Çöldeki tüm Kıllı Karateci Maymunları yendin! Gökdeniz Kupası senin!';
+          desc.textContent = 'Çöldeki tüm rakiplerini yendin! Gökdeniz Kupası senin!';
           nextBtn.textContent = 'Turnuvayı Tekrar Oyna 🔄';
           nextBtn.onclick = () => startCampaign();
         }
@@ -1152,7 +1157,8 @@
       for (const f of fighters) {
         const progress =
           f.actionDuration > 0 ? Math.min(1, f.actionTime / f.actionDuration) : 0;
-        drawMonkeySprite(ctx, {
+        drawFighterSprite(ctx, {
+          sprite: f.info.sprite,
           x: f.x,
           y: f.y,
           face: f.face,
@@ -1176,14 +1182,14 @@
         'rgba(196, 56, 41, 0.92)'
       );
     } else {
-      drawMonkeySprite(ctx, {
+      drawFighterSprite(ctx, {
         x: 235,
         y: STAGE.GROUND_Y,
         face: 1,
         animTime: state.animClock,
         action: 'idle',
       });
-      drawMonkeySprite(ctx, {
+      drawFighterSprite(ctx, {
         x: 565,
         y: STAGE.GROUND_Y,
         face: -1,

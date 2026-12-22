@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Gökdeniz Şeker'in tasarladığı 2D Kıllı Karateci Maymunlar Çöl Dövüşü Oyunu! Tırı, Hırs, Keko, Peki, Teki ve Keki çölde kapışıyor." />
+  <meta name="description" content="Gökdeniz Şeker'in tasarladığı 2D Kıllı Karateci Maymunlar Çöl Dövüşü Oyunu! Tırı, Hırs, Keko, Peki, Teki, Keki ve Göko çölde kapışıyor." />
   <meta name="theme-color" content="#2b1d12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -299,6 +299,7 @@ html, body {
 }
 
 .modal-card {
+  margin-block: auto;
   width: 100%;
   max-width: 540px;
   background: var(--bg-panel);
@@ -400,7 +401,7 @@ html, body {
   justify-content: space-between;
 }
 
-/* Fighter Grid (6 Monkeys) */
+.fighter-card:last-child { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 12px; }
 .fighter-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -618,13 +619,13 @@ html, body {
           </div>
 
           <div class="mode-switch">
-            <button id="mode-tourney" class="mode-btn active" type="button">🏆 Çöl Turnuvası (5 Maç)</button>
+            <button id="mode-tourney" class="mode-btn active" type="button">🏆 Çöl Turnuvası (6 Maç)</button>
             <button id="mode-single" class="mode-btn" type="button">⚔️ Tek Maç (Rakip Seç)</button>
           </div>
 
           <div class="picker-label">
             <span>Senin Savaşçın</span>
-            <span>Dış Görünüş: Kıllı Karateci Maymun</span>
+            <span>7 savaşçı</span>
           </div>
           <div id="fighter-grid" class="fighter-grid"></div>
 
