@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Gökdeniz Şeker'in tasarladığı 2D Kıllı Karateci Maymunlar Çöl Dövüşü Oyunu! Tırı, Hırs, Keko, Peki, Teki ve Keki çölde kapışıyor." />
+  <meta name="theme-color" content="#2b1d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Çöl Dövüşü" />
+  <title>Kıllı Karateci Maymunlar: Çöl Dövüşü | Gökdeniz'in Oyunu</title>
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <style>
+#app {
+  --bg-obsidian: #1a120b;
+  --bg-panel: #2b1d12;
+  --bg-card: #3a2718;
+  --bg-card-hover: #48311e;
+  --border-sand: #6b4c30;
+  --border-gold: #d99b26;
+  --text-cream: #fdf5e6;
+  --text-sand: #d8c3a5;
+  --text-muted: #a68b6a;
+  --accent-gold: #f0a830;
+  --accent-terracotta: #d94e28;
+  --accent-cactus: #3f9e56;
+  --accent-tornado: #e67e22;
+  --hp-player: #45b85c;
+  --hp-enemy: #df4738;
+  --shadow-deep: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-obsidian);
+  color: var(--text-cream);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  position: relative;
+}
+
+/* Top Bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg-panel);
+  border-bottom: 2px solid var(--border-sand);
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mode-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-sand);
+  border: 1px solid var(--border-sand);
+  white-space: nowrap;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-btn {
+  background: var(--bg-card);
+  color: var(--text-cream);
+  border: 1px solid var(--border-sand);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.08s ease, background-color 0.15s ease;
+}
+
+.icon-btn:active {
+  transform: translateY(2px);
+  background: var(--bg-card-hover);
+}
+
+/* Stage / Canvas Wrapper */
+.arena-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #140d07;
+  overflow: hidden;
+}
+
+#game-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Touch Controls Deck */
+.controls-deck {
+  flex-shrink: 0;
+  background: var(--bg-panel);
+  border-top: 2px solid var(--border-sand);
+  padding: 10px 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dpad-group {
+  display: grid;
+  grid-template-columns: repeat(2, 62px);
+  grid-template-rows: 50px 58px;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.dpad-group .btn-jump {
+  grid-column: 1 / span 2;
+}
+
+.attack-group {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  position: relative;
+  border: 2px solid rgba(255, 245, 225, 0.22);
+  border-radius: 14px;
+  color: var(--text-cream);
+  font-family: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 8px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 0.05s ease, box-shadow 0.05s ease, filter 0.1s ease;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.ctrl-btn.pressed,
+.ctrl-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  filter: brightness(1.12);
+}
+
+.btn-move {
+  background: #46311f;
+  font-size: 22px;
+}
+
+.btn-jump {
+  background: #593e27;
+  font-size: 15px;
+  flex-direction: row;
+  gap: 6px;
+}
+
+.btn-slap {
+  width: 68px;
+  height: 116px;
+  background: #357d47;
+}
+
+.btn-kick {
+  width: 72px;
+  height: 116px;
+  background: #c75c24;
+}
+
+.btn-tornado {
+  width: 84px;
+  height: 116px;
+  background: #b5341b;
+  border-color: var(--accent-gold);
+}
+
+.btn-tornado.on-cooldown {
+  background: #3b2b20;
+  border-color: #6b523e;
+  color: var(--text-muted);
+}
+
+.cooldown-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: rgba(240, 168, 48, 0.24);
+  pointer-events: none;
+  transition: height 0.08s linear;
+}
+
+.btn-icon {
+  font-size: 24px;
+  line-height: 1;
+  z-index: 1;
+}
+
+.btn-label {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  z-index: 1;
+}
+
+.btn-dmg {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.32);
+  color: #ffe7ba;
+  z-index: 1;
+}
+
+/* Overlays (Character Select, End Match, iOS Help) */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 12, 7, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  z-index: 30;
+  overflow-y: auto;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 540px;
+  background: var(--bg-panel);
+  border: 2px solid var(--border-gold);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--shadow-deep);
+}
+
+.modal-header {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.modal-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-gold);
+}
+
+.modal-title {
+  margin: 4px 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--text-cream);
+  letter-spacing: 0.02em;
+}
+
+.modal-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-sand);
+}
+
+/* Rules Strip */
+.rules-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.rule-chip {
+  background: var(--bg-card);
+  border: 1px solid var(--border-sand);
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.rule-val {
+  display: block;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--accent-gold);
+}
+
+.rule-name {
+  display: block;
+  font-size: 11px;
+  color: var(--text-sand);
+}
+
+/* Mode Switcher */
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mode-btn {
+  background: var(--bg-card);
+  color: var(--text-sand);
+  border: 2px solid var(--border-sand);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: #4e341d;
+  color: var(--text-cream);
+  border-color: var(--accent-gold);
+}
+
+.picker-label {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-sand);
+  margin: 8px 0 6px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Fighter Grid (6 Monkeys) */
+.fighter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fighter-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border-sand);
+  border-radius: 12px;
+  padding: 8px 6px;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.fighter-card:active {
+  transform: scale(0.97);
+}
+
+.fighter-card.selected-p1 {
+  border-color: var(--hp-player);
+  background: #2b3d29;
+}
+
+.fighter-card.selected-p2 {
+  border-color: var(--hp-enemy);
+  background: #452520;
+}
+
+.fighter-portrait {
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  background: #e6b877;
+  border: 1px solid rgba(255, 225, 170, 0.35);
+  object-fit: cover;
+  display: block;
+}
+
+.fighter-name {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--text-cream);
+}
+
+.fighter-skin {
+  font-size: 10px;
+  color: var(--text-sand);
+  line-height: 1.15;
+}
+
+.enemy-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.enemy-pill {
+  flex: 1 1 calc(33.33% - 6px);
+  background: var(--bg-card);
+  color: var(--text-sand);
+  border: 2px solid var(--border-sand);
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.enemy-pill.selected {
+  background: #4d261e;
+  color: #fff;
+  border-color: var(--hp-enemy);
+}
+
+.primary-cta {
+  width: 100%;
+  background: var(--accent-terracotta);
+  color: #fff;
+  border: 2px solid #f7b955;
+  border-radius: 12px;
+  padding: 13px 16px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #7c2710;
+}
+
+.primary-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #7c2710;
+}
+
+.secondary-cta {
+  width: 100%;
+  margin-top: 8px;
+  background: var(--bg-card);
+  color: var(--text-sand);
+  border: 1px solid var(--border-sand);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kb-hint {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Landscape mobile optimization for iPhone */
+@media (max-height: 500px) and (orientation: landscape) {
+  .topbar {
+    padding: 4px 10px;
+  }
+  .controls-deck {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: transparent;
+    border-top: none;
+    padding: 8px 14px;
+    pointer-events: none;
+  }
+  .dpad-group,
+  .attack-group {
+    pointer-events: auto;
+    opacity: 0.88;
+  }
+  .dpad-group {
+    grid-template-columns: repeat(2, 54px);
+    grid-template-rows: 42px 48px;
+    gap: 6px;
+  }
+  .btn-slap, .btn-kick, .btn-tornado {
+    height: 96px;
+    width: 64px;
+  }
+  .btn-tornado {
+    width: 74px;
+  }
+}
+
+@media (max-width: 390px) {
+  .dpad-group {
+    grid-template-columns: repeat(2, 54px);
+    grid-template-rows: 46px 52px;
+    gap: 6px;
+  }
+  .btn-slap { width: 58px; height: 104px; }
+  .btn-kick { width: 62px; height: 104px; }
+  .btn-tornado { width: 72px; height: 104px; }
+  .btn-icon { font-size: 20px; }
+  .btn-label { font-size: 11px; }
+}
+
+  </style>
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>🐒 Çöl Dövüşü</h1>
+        <span id="mode-tag" class="mode-tag">Çöl Turnuvası</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-ios-help" class="icon-btn" type="button" aria-label="iPhone Kurulum">📱 iPhone</button>
+        <button id="btn-fighters" class="icon-btn" type="button">🥋 Savaşçı Seç</button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Sesi Aç Kapat">🔊</button>
+      </div>
+    </header>
+
+    <section class="arena-stage" aria-label="Çöl Dövüş Arenası">
+      <canvas id="game-canvas" width="800" height="440"></canvas>
+
+      <!-- Karakter Seçim Ekranı -->
+      <div id="select-overlay" class="overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <span class="modal-eyebrow">GÖKDENİZ ŞEKER SUNAR • 2D KLASİK DÖVÜŞ</span>
+            <h2 class="modal-title">🏜️ Kıllı Karateci Maymunlar</h2>
+            <p class="modal-subtitle">Çöl Dojosunda Savaşçını Seç ve Rakiplerini Devir!</p>
+          </div>
+
+          <div class="rules-strip" aria-label="Oyun Kuralları">
+            <div class="rule-chip">
+              <span class="rule-val">❤️ 25</span>
+              <span class="rule-name">Savaşçı Canı</span>
+            </div>
+            <div class="rule-chip">
+              <span class="rule-val">👋 1</span>
+              <span class="rule-name">Tokat (Sürekli)</span>
+            </div>
+            <div class="rule-chip">
+              <span class="rule-val">🦶 3</span>
+              <span class="rule-name">Tekme (Sürekli)</span>
+            </div>
+            <div class="rule-chip">
+              <span class="rule-val">🌪️ 15</span>
+              <span class="rule-name">Kasırga (11 sn)</span>
+            </div>
+          </div>
+
+          <div class="mode-switch">
+            <button id="mode-tourney" class="mode-btn active" type="button">🏆 Çöl Turnuvası (5 Maç)</button>
+            <button id="mode-single" class="mode-btn" type="button">⚔️ Tek Maç (Rakip Seç)</button>
+          </div>
+
+          <div class="picker-label">
+            <span>Senin Savaşçın</span>
+            <span>Dış Görünüş: Kıllı Karateci Maymun</span>
+          </div>
+          <div id="fighter-grid" class="fighter-grid"></div>
+
+          <div id="enemy-picker-wrap" style="display: none;">
+            <div class="picker-label">
+              <span>Rakip Savaşçı</span>
+            </div>
+            <div id="enemy-row" class="enemy-row"></div>
+          </div>
+
+          <button id="start-fight-btn" class="primary-cta" type="button">🥋 Çölde Dövüşe Başla!</button>
+          <div class="kb-hint">iPhone Dokunmatik Uyumlu • Bilgisayarda: A/D/W (veya Yön Tuşları) + J (Tokat), K (Tekme), L (Kasırga)</div>
+        </div>
+      </div>
+
+      <!-- Maç Sonucu Ekranı -->
+      <div id="result-overlay" class="overlay hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <span id="result-eyebrow" class="modal-eyebrow">MAÇ SONUCU</span>
+            <h2 id="result-title" class="modal-title">Kazandın!</h2>
+            <p id="result-desc" class="modal-subtitle"></p>
+          </div>
+          <button id="result-next-btn" class="primary-cta" type="button">Devam Et</button>
+          <button id="result-change-btn" class="secondary-cta" type="button">🐒 Başka Savaşçı Seç</button>
+        </div>
+      </div>
+
+      <!-- iPhone Ana Ekrana Ekleme Rehberi -->
+      <div id="ios-overlay" class="overlay hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <span class="modal-eyebrow">iOS / iPHONE OYUN KURULUMU</span>
+            <h2 class="modal-title">📱 iPhone'da Tam Ekran Oyna</h2>
+            <p class="modal-subtitle">Bu oyunu gerçek bir iPhone uygulaması gibi ana ekranına ekleyebilirsin:</p>
+          </div>
+          <ol style="font-size: 14px; line-height: 1.65; color: var(--text-cream); padding-left: 20px; margin: 10px 0 16px;">
+            <li>Oyunun linkini iPhone'da <strong>Safari</strong> ile aç.</li>
+            <li>Alt bardaki <strong>Paylaş</strong> (yukarı oklu kare) düğmesine dokun.</li>
+            <li><strong>"Ana Ekrana Ekle"</strong> seçeneğine bas ve <strong>Ekle</strong> de.</li>
+            <li>Artık iPhone ana ekranındaki <strong>Çöl Dövüşü</strong> ikonundan tam ekran açılır!</li>
+          </ol>
+          <button id="close-ios-btn" class="primary-cta" type="button">Tamam, Anladım! 🥋</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- iPhone Ergonomik Arcade Kontrol Paneli -->
+    <nav class="controls-deck" aria-label="Oyun Kontrolleri">
+      <div id="dpad-group" class="dpad-group">
+        <button id="btn-jump" class="ctrl-btn btn-jump" type="button">
+          <span>⬆️</span>
+          <span>ZIPLA</span>
+        </button>
+        <button id="btn-left" class="ctrl-btn btn-move" type="button" aria-label="Sola Git">⬅️</button>
+        <button id="btn-right" class="ctrl-btn btn-move" type="button" aria-label="Sağa Git">➡️</button>
+      </div>
+
+      <div class="attack-group">
+        <button id="btn-slap" class="ctrl-btn btn-slap" type="button">
+          <span class="btn-icon">👋</span>
+          <span class="btn-label">Tokat</span>
+          <span class="btn-dmg">1 Vurur</span>
+        </button>
+        <button id="btn-kick" class="ctrl-btn btn-kick" type="button">
+          <span class="btn-icon">🦶</span>
+          <span class="btn-label">Tekme</span>
+          <span class="btn-dmg">3 Vurur</span>
+        </button>
+        <button id="btn-tornado" class="ctrl-btn btn-tornado on-cooldown" type="button">
+          <div id="tornado-fill" class="cooldown-fill"></div>
+          <span class="btn-icon">🌪️</span>
+          <span class="btn-label">Kasırga</span>
+          <span id="tornado-dmg-label" class="btn-dmg">11.0 sn</span>
+        </button>
+      </div>
+    </nav>
+  </main>
+
+  <script src="./game.js"></script>
+</body>
+</html>
