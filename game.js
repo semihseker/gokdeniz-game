@@ -440,8 +440,9 @@
   const modeTagEl = document.getElementById('mode-tag');
 
   const tornadoBtn = document.getElementById('btn-tornado');
-  const tornadoFillEl = document.getElementById('tornado-fill');
+  const tornadoRingEl = document.getElementById('tornado-ring');
   const tornadoDmgLabel = document.getElementById('tornado-dmg-label');
+  const RING_CIRC = 2 * Math.PI * 32;
 
   // Oyun Durumu
   const state = {
@@ -572,8 +573,13 @@
 
   function launchMatch(p1Idx, p2Idx) {
     clearResultTimer();
-    state.player = new Fighter(ROSTER[p1Idx], 195, 1, true);
-    state.enemy = new Fighter(ROSTER[p2Idx], 605, -1, false);
+    syncStageViewport();
+    const center = STAGE.W * 0.5;
+    const spawnOffset = Math.min(205, Math.max(145, STAGE.W * 0.24));
+    const p1X = Math.max(STAGE.LEFT_WALL + 20, center - spawnOffset);
+    const p2X = Math.min(STAGE.RIGHT_WALL - 20, center + spawnOffset);
+    state.player = new Fighter(ROSTER[p1Idx], p1X, 1, true);
+    state.enemy = new Fighter(ROSTER[p2Idx], p2X, -1, false);
     state.tornadoes = [];
     state.popups = [];
     state.particles = [];
@@ -829,13 +835,15 @@
     const rem = state.player.tornadoTimer;
     if (rem <= 0) {
       tornadoBtn.classList.remove('on-cooldown');
-      tornadoFillEl.style.height = '100%';
-      tornadoDmgLabel.textContent = '15 • HAZIR!';
+      if (tornadoRingEl) tornadoRingEl.style.strokeDashoffset = '0';
+      tornadoDmgLabel.textContent = 'HAZIR';
     } else {
       tornadoBtn.classList.add('on-cooldown');
-      const pct = ((RULES.TORNADO_INTERVAL - rem) / RULES.TORNADO_INTERVAL) * 100;
-      tornadoFillEl.style.height = `${pct.toFixed(1)}%`;
-      tornadoDmgLabel.textContent = `${rem.toFixed(1)} sn`;
+      const frac = (RULES.TORNADO_INTERVAL - rem) / RULES.TORNADO_INTERVAL;
+      if (tornadoRingEl) {
+        tornadoRingEl.style.strokeDashoffset = String((RING_CIRC * (1 - frac)).toFixed(1));
+      }
+      tornadoDmgLabel.textContent = `${rem.toFixed(1)}s`;
     }
   }
 
@@ -990,10 +998,75 @@
     syncTornadoButtonUI();
   }
 
-  // Nano Banana Çöl Dojosu Arka Planı Çizimi
+  // Widescreen Landscape / Portrait Dinamik Sahne Boyutlandırma
+  function syncStageViewport() {
+    const stageEl = document.querySelector('.arena-stage');
+    if (!stageEl) return;
+    const rect = stageEl.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+
+    const oldW = STAGE.W;
+    const oldGround = STAGE.GROUND_Y;
+    let newW = 800;
+    let newH = 440;
+    let newGround = 394;
+    let sideMargin = 62;
+
+    if (rect.width > rect.height && rect.height <= 540) {
+      newH = rect.height <= 315 ? 356 : 384;
+      newGround = newH - 38;
+      const aspect = Math.min(3.15, Math.max(1.5, rect.width / rect.height));
+      newW = Math.round(newH * aspect);
+      sideMargin = Math.max(85, Math.round(newW * 0.12));
+    } else if (rect.height > rect.width && rect.width <= 500) {
+      newW = 720;
+      newH = 450;
+      newGround = 404;
+      sideMargin = 58;
+    }
+
+    const changed = newW !== STAGE.W || newH !== STAGE.H || canvas.width !== newW || canvas.height !== newH;
+    STAGE.W = newW;
+    STAGE.H = newH;
+    STAGE.GROUND_Y = newGround;
+    STAGE.LEFT_WALL = sideMargin;
+    STAGE.RIGHT_WALL = newW - sideMargin;
+
+    if (changed) {
+      canvas.width = newW;
+      canvas.height = newH;
+      const dx = (newW - oldW) * 0.5;
+      if (state.player) {
+        state.player.x = Math.max(STAGE.LEFT_WALL, Math.min(STAGE.RIGHT_WALL, state.player.x + dx));
+        if (state.player.y >= oldGround - 1.5 || state.player.y > newGround) state.player.y = newGround;
+      }
+      if (state.enemy) {
+        state.enemy.x = Math.max(STAGE.LEFT_WALL, Math.min(STAGE.RIGHT_WALL, state.enemy.x + dx));
+        if (state.enemy.y >= oldGround - 1.5 || state.enemy.y > newGround) state.enemy.y = newGround;
+      }
+      for (const t of state.tornadoes) {
+        t.x += dx;
+        t.y = newGround + 4;
+      }
+      for (const s of state.ambientSand) {
+        if (s.x > STAGE.W) s.x = Math.random() * STAGE.W;
+        if (s.y > STAGE.H) s.y = 60 + Math.random() * (STAGE.H - 70);
+      }
+    }
+  }
+
+  // Nano Banana Çöl Dojosu Arka Planı Çizimi (oran bozulmadan, taş zemine hizalı cover)
   function drawDesertArena() {
     if (isLoaded(IMAGES.bg)) {
-      ctx.drawImage(IMAGES.bg, 0, 0, STAGE.W, STAGE.H);
+      const imgW = IMAGES.bg.naturalWidth;
+      const imgH = IMAGES.bg.naturalHeight;
+      const scale = Math.max(STAGE.W / imgW, STAGE.H / imgH);
+      const drawW = imgW * scale;
+      const drawH = imgH * scale;
+      const drawX = (STAGE.W - drawW) * 0.5;
+      let drawY = STAGE.GROUND_Y - drawH * 0.895;
+      drawY = Math.min(0, Math.max(STAGE.H - drawH, drawY));
+      ctx.drawImage(IMAGES.bg, drawX, drawY, drawW, drawH);
     } else {
       const sky = ctx.createLinearGradient(0, 0, 0, STAGE.H);
       sky.addColorStop(0, '#e58e3c');
@@ -1064,38 +1137,46 @@
   function drawHUD() {
     if (!state.player || !state.enemy) return;
 
+    const isWide = STAGE.H < 420;
+    const topY = isWide ? 8 : 12;
+    const hudMarginX = isWide ? Math.max(118, Math.round(STAGE.W * 0.135)) : 20;
+    const maxBarW = isWide ? 300 : 314;
+    const barW = Math.max(150, Math.min(maxBarW, Math.floor((STAGE.W - hudMarginX * 2 - 68) * 0.5)));
+
     // Üst HUD arkasında hafif okunabilirlik bandı
-    const topFade = ctx.createLinearGradient(0, 0, 0, 86);
-    topFade.addColorStop(0, 'rgba(22, 13, 6, 0.55)');
+    const topFade = ctx.createLinearGradient(0, 0, 0, isWide ? 72 : 86);
+    topFade.addColorStop(0, 'rgba(22, 13, 6, 0.56)');
     topFade.addColorStop(1, 'rgba(22, 13, 6, 0)');
     ctx.fillStyle = topFade;
-    ctx.fillRect(0, 0, STAGE.W, 86);
+    ctx.fillRect(0, 0, STAGE.W, isWide ? 72 : 86);
 
-    drawHealthBar(20, 12, 314, state.player, true);
-    drawHealthBar(STAGE.W - 334, 12, 314, state.enemy, false);
+    drawHealthBar(hudMarginX, topY, barW, state.player, true);
+    drawHealthBar(STAGE.W - hudMarginX - barW, topY, barW, state.enemy, false);
 
+    const vsY = isWide ? 28 : 34;
     ctx.save();
     ctx.fillStyle = '#2b1d12';
     ctx.strokeStyle = '#f0a830';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(STAGE.W / 2, 34, 21, 0, Math.PI * 2);
+    ctx.arc(STAGE.W / 2, vsY, isWide ? 19 : 21, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#f0a830';
-    ctx.font = '900 14px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.font = `900 ${isWide ? 13 : 14}px -apple-system, BlinkMacSystemFont, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('VS', STAGE.W / 2, 35);
+    ctx.fillText('VS', STAGE.W / 2, vsY + 1);
     ctx.restore();
   }
 
   function drawHealthBar(x, y, w, fighter, alignLeft) {
     ctx.save();
-    ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
+    const isNarrow = w < 210;
+    ctx.font = `900 ${isNarrow ? 12 : 14.5}px -apple-system, BlinkMacSystemFont, sans-serif`;
     const title = `${fighter.isPlayer ? 'SEN' : 'RAKİP'}: ${fighter.info.name.toUpperCase()}`;
-    const hpText = `${fighter.hp} / ${RULES.MAX_HP} CAN`;
+    const hpText = isNarrow ? `${fighter.hp}/${RULES.MAX_HP}` : `${fighter.hp} / ${RULES.MAX_HP} CAN`;
 
     ctx.strokeStyle = 'rgba(20, 10, 4, 0.85)';
     ctx.lineWidth = 3.5;
@@ -1111,7 +1192,7 @@
     ctx.fillText(hpText, alignLeft ? x + w : x, y + 11);
 
     const barY = y + 18;
-    const barH = 18;
+    const barH = 16;
     ctx.fillStyle = 'rgba(24, 14, 7, 0.88)';
     ctx.beginPath();
     ctx.roundRect(x, barY, w, barH, 6);
@@ -1146,14 +1227,14 @@
 
     const tReady = fighter.tornadoReady;
     const pillText = tReady
-      ? '🌪️ KASIRGA HAZIR! (15)'
-      : `🌪️ Kasırga: ${fighter.tornadoTimer.toFixed(1)} sn`;
-    ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = tReady ? '#b5341b' : 'rgba(34, 22, 13, 0.85)';
-    const pillW = 152;
+      ? 'KASIRGA HAZIR (15)'
+      : `Kasırga: ${fighter.tornadoTimer.toFixed(1)}s`;
+    ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = tReady ? '#b5341b' : 'rgba(34, 22, 13, 0.82)';
+    const pillW = Math.min(w, 132);
     const pillX = alignLeft ? x : x + w - pillW;
     ctx.beginPath();
-    ctx.roundRect(pillX, barY + barH + 5, pillW, 18, 5);
+    ctx.roundRect(pillX, barY + barH + 5, pillW, 17, 5);
     ctx.fill();
 
     ctx.fillStyle = tReady ? '#ffe6a3' : '#e6ccb2';
@@ -1203,15 +1284,16 @@
         'rgba(196, 56, 41, 0.92)'
       );
     } else {
+      const center = STAGE.W * 0.5;
       drawFighterSprite(ctx, {
-        x: 235,
+        x: center - 165,
         y: STAGE.GROUND_Y,
         face: 1,
         animTime: state.animClock,
         action: 'idle',
       });
       drawFighterSprite(ctx, {
-        x: 565,
+        x: center + 165,
         y: STAGE.GROUND_Y,
         face: -1,
         animTime: state.animClock + 1.1,
@@ -1248,23 +1330,25 @@
     drawHUD();
 
     if (state.bannerTimer > 0) {
+      const bannerH = STAGE.H < 420 ? 46 : 54;
+      const bannerY = Math.round(STAGE.H * 0.28);
       ctx.save();
-      ctx.fillStyle = 'rgba(26, 16, 8, 0.85)';
-      ctx.fillRect(0, 184, STAGE.W, 56);
+      ctx.fillStyle = 'rgba(22, 13, 6, 0.84)';
+      ctx.fillRect(0, bannerY, STAGE.W, bannerH);
       ctx.strokeStyle = '#f0a830';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(0, 184);
-      ctx.lineTo(STAGE.W, 184);
-      ctx.moveTo(0, 240);
-      ctx.lineTo(STAGE.W, 240);
+      ctx.moveTo(0, bannerY);
+      ctx.lineTo(STAGE.W, bannerY);
+      ctx.moveTo(0, bannerY + bannerH);
+      ctx.lineTo(STAGE.W, bannerY + bannerH);
       ctx.stroke();
 
       ctx.fillStyle = '#fff5e0';
-      ctx.font = '900 24px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = `900 ${STAGE.H < 420 ? 21 : 23}px -apple-system, BlinkMacSystemFont, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(state.bannerText, STAGE.W / 2, 213);
+      ctx.fillText(state.bannerText, STAGE.W / 2, bannerY + bannerH / 2 + 1);
       ctx.restore();
     }
 
@@ -1272,95 +1356,151 @@
   }
 
   function setupControls() {
-    const holdButtons = [
-      { id: 'btn-left', prop: 'left' },
-      { id: 'btn-right', prop: 'right' },
-    ];
+    // Sanal Arcade Joystick (Çoklu dokunmatik + fare sürükleme)
+    const stickZone = document.getElementById('joystick-zone');
+    const stickBase = document.getElementById('joystick-base');
+    const stickKnob = document.getElementById('joystick-knob');
+    const MAX_TRAVEL = 34;
 
-    const dpadEl = document.getElementById('dpad-group');
-    const btnLeft = document.getElementById('btn-left');
-    const btnRight = document.getElementById('btn-right');
-    const btnJump = document.getElementById('btn-jump');
+    let stickTouchId = null;
+    let stickMouseDown = false;
+    let upLatched = false;
 
-    const jumpedTouches = new Set();
-
-    function evaluateDpadTouches(touchList) {
-      let leftActive = false;
-      let rightActive = false;
-      const activeIds = new Set();
-
-      for (let i = 0; i < touchList.length; i++) {
-        const t = touchList[i];
-        activeIds.add(t.identifier);
-        const target = document.elementFromPoint(t.clientX, t.clientY);
-        if (!target) continue;
-        if (btnLeft.contains(target)) leftActive = true;
-        if (btnRight.contains(target)) rightActive = true;
-        if (btnJump.contains(target) && !jumpedTouches.has(t.identifier)) {
-          jumpedTouches.add(t.identifier);
-          input.jumpQueued = true;
-          btnJump.classList.add('pressed');
-          setTimeout(() => btnJump.classList.remove('pressed'), 110);
-        }
+    function resetStick() {
+      stickTouchId = null;
+      stickMouseDown = false;
+      upLatched = false;
+      input.left = false;
+      input.right = false;
+      if (stickKnob) {
+        stickKnob.classList.remove('dragging');
+        stickKnob.style.transform = 'translate3d(0px, 0px, 0px)';
       }
-
-      for (const id of jumpedTouches) {
-        if (!activeIds.has(id)) jumpedTouches.delete(id);
+      if (stickBase) {
+        stickBase.classList.remove('dir-left', 'dir-right', 'dir-up');
       }
-
-      input.left = leftActive;
-      input.right = rightActive;
-      btnLeft.classList.toggle('pressed', leftActive);
-      btnRight.classList.toggle('pressed', rightActive);
     }
 
-    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((evName) => {
-      dpadEl.addEventListener(
-        evName,
+    function applyStickPoint(clientX, clientY) {
+      if (!stickBase || !stickKnob) return;
+      const rect = stickBase.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const scaleFactor = rect.width / 112 || 1;
+      let dx = (clientX - cx) / scaleFactor;
+      let dy = (clientY - cy) / scaleFactor;
+
+      const dist = Math.hypot(dx, dy);
+      if (dist > MAX_TRAVEL) {
+        const k = MAX_TRAVEL / dist;
+        dx *= k;
+        dy *= k;
+      }
+
+      stickKnob.classList.add('dragging');
+      stickKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
+
+      const isLeft = dx < -10;
+      const isRight = dx > 10;
+      input.left = isLeft;
+      input.right = isRight;
+
+      const isUp = dy < -22 && Math.abs(dy) > Math.abs(dx) * 0.55;
+      if (isUp && !upLatched) {
+        upLatched = true;
+        input.jumpQueued = true;
+      } else if (dy > -12) {
+        upLatched = false;
+      }
+
+      stickBase.classList.toggle('dir-left', isLeft);
+      stickBase.classList.toggle('dir-right', isRight);
+      stickBase.classList.toggle('dir-up', isUp);
+    }
+
+    if (stickZone) {
+      stickZone.addEventListener(
+        'touchstart',
         (ev) => {
           ev.preventDefault();
           sfx.unlock();
-          evaluateDpadTouches(ev.touches);
+          if (stickTouchId !== null) return;
+          const t = ev.changedTouches[0];
+          if (!t) return;
+          stickTouchId = t.identifier;
+          applyStickPoint(t.clientX, t.clientY);
         },
         { passive: false }
       );
-    });
 
-    holdButtons.forEach(({ id, prop }) => {
-      const el = document.getElementById(id);
-      el.addEventListener('mousedown', (ev) => {
+      stickZone.addEventListener(
+        'touchmove',
+        (ev) => {
+          if (stickTouchId === null) return;
+          for (let i = 0; i < ev.changedTouches.length; i++) {
+            const t = ev.changedTouches[i];
+            if (t.identifier === stickTouchId) {
+              ev.preventDefault();
+              applyStickPoint(t.clientX, t.clientY);
+              break;
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      const handleStickTouchEnd = (ev) => {
+        if (stickTouchId === null) return;
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          if (ev.changedTouches[i].identifier === stickTouchId) {
+            ev.preventDefault();
+            resetStick();
+            break;
+          }
+        }
+      };
+
+      stickZone.addEventListener('touchend', handleStickTouchEnd, { passive: false });
+      stickZone.addEventListener('touchcancel', handleStickTouchEnd, { passive: false });
+
+      stickZone.addEventListener('mousedown', (ev) => {
         ev.preventDefault();
         sfx.unlock();
-        input[prop] = true;
-        el.classList.add('pressed');
+        stickMouseDown = true;
+        applyStickPoint(ev.clientX, ev.clientY);
       });
-      const release = () => {
-        input[prop] = false;
-        el.classList.remove('pressed');
-      };
-      el.addEventListener('mouseup', release);
-      el.addEventListener('mouseleave', release);
-    });
 
+      window.addEventListener('mousemove', (ev) => {
+        if (!stickMouseDown) return;
+        applyStickPoint(ev.clientX, ev.clientY);
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (stickMouseDown) resetStick();
+      });
+    }
+
+    window.addEventListener('blur', resetStick);
+
+    // 4 Dairesel Aksiyon Butonu (Tokat, Zıpla, Tekme, Kasırga — anında çoklu dokunmatik)
     const tapActions = [
-      { id: 'btn-jump', queueProp: 'jumpQueued', touchHandledInDpad: true },
-      { id: 'btn-slap', queueProp: 'slapQueued', touchHandledInDpad: false },
-      { id: 'btn-kick', queueProp: 'kickQueued', touchHandledInDpad: false },
-      { id: 'btn-tornado', queueProp: 'tornadoQueued', touchHandledInDpad: false },
+      { id: 'btn-slap', queueProp: 'slapQueued' },
+      { id: 'btn-jump', queueProp: 'jumpQueued' },
+      { id: 'btn-kick', queueProp: 'kickQueued' },
+      { id: 'btn-tornado', queueProp: 'tornadoQueued' },
     ];
 
-    tapActions.forEach(({ id, queueProp, touchHandledInDpad }) => {
+    tapActions.forEach(({ id, queueProp }) => {
       const el = document.getElementById(id);
+      if (!el) return;
       const fire = (ev) => {
         ev.preventDefault();
         sfx.unlock();
         input[queueProp] = true;
         el.classList.add('pressed');
-        setTimeout(() => el.classList.remove('pressed'), 100);
+        setTimeout(() => el.classList.remove('pressed'), 95);
       };
-      if (!touchHandledInDpad) {
-        el.addEventListener('touchstart', fire, { passive: false });
-      }
+      el.addEventListener('touchstart', fire, { passive: false });
       el.addEventListener('mousedown', fire);
     });
 
@@ -1403,9 +1543,13 @@
     selectOverlay.classList.remove('hidden');
   });
 
+  const SOUND_ON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"></path></svg>';
+  const SOUND_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line></svg>';
+
   document.getElementById('btn-sound').addEventListener('click', (ev) => {
     const muted = sfx.toggleMute();
-    ev.currentTarget.textContent = muted ? '🔇' : '🔊';
+    ev.currentTarget.dataset.muted = String(muted);
+    ev.currentTarget.innerHTML = muted ? SOUND_OFF_SVG : SOUND_ON_SVG;
   });
 
   document.getElementById('btn-ios-help').addEventListener('click', () => {
@@ -1418,8 +1562,20 @@
 
   startFightBtn.addEventListener('click', startCampaign);
 
+  window.addEventListener('resize', syncStageViewport);
+  window.addEventListener('orientationchange', () => {
+    setTimeout(syncStageViewport, 120);
+  });
+  if (window.ResizeObserver) {
+    const stageEl = document.querySelector('.arena-stage');
+    if (stageEl) {
+      new ResizeObserver(syncStageViewport).observe(stageEl);
+    }
+  }
+
   renderCharacterSelect();
   setupControls();
+  syncStageViewport();
 
   let lastTs = performance.now();
   function frame(now) {
