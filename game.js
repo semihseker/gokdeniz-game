@@ -464,6 +464,7 @@
     particles: [],
     ambientSand: [],
     aiThinkTimer: 0,
+    resultTimerId: null,
   };
 
   for (let i = 0; i < 34; i++) {
@@ -547,7 +548,15 @@
     renderCharacterSelect();
   });
 
+  function clearResultTimer() {
+    if (state.resultTimerId !== null) {
+      clearTimeout(state.resultTimerId);
+      state.resultTimerId = null;
+    }
+  }
+
   function startCampaign() {
+    clearResultTimer();
     sfx.unlock();
     selectOverlay.classList.add('hidden');
     resultOverlay.classList.add('hidden');
@@ -562,6 +571,7 @@
   }
 
   function launchMatch(p1Idx, p2Idx) {
+    clearResultTimer();
     state.player = new Fighter(ROSTER[p1Idx], 195, 1, true);
     state.enemy = new Fighter(ROSTER[p2Idx], 605, -1, false);
     state.tornadoes = [];
@@ -748,8 +758,12 @@
 
     state.matchOver = true;
     const playerWon = eDead && !pDead;
+    const endedPlayer = state.player;
 
-    setTimeout(() => {
+    clearResultTimer();
+    state.resultTimerId = setTimeout(() => {
+      state.resultTimerId = null;
+      if (!state.running || !state.matchOver || state.player !== endedPlayer) return;
       showResultModal(playerWon);
     }, 950);
   }
@@ -1366,9 +1380,15 @@
       if (k === 'arrowleft' || k === 'a') input.left = false;
       if (k === 'arrowright' || k === 'd') input.right = false;
     });
+
+    const controlsDeckEl = document.querySelector('.controls-deck');
+    if (controlsDeckEl) {
+      controlsDeckEl.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    }
   }
 
   document.getElementById('btn-fighters').addEventListener('click', () => {
+    clearResultTimer();
     sfx.unlock();
     state.running = false;
     resultOverlay.classList.add('hidden');
@@ -1376,6 +1396,7 @@
   });
 
   document.getElementById('result-change-btn').addEventListener('click', () => {
+    clearResultTimer();
     sfx.unlock();
     state.running = false;
     resultOverlay.classList.add('hidden');

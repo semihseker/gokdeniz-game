@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Çöl Dövüşü" />
   <title>Kıllı Karateci Maymunlar: Çöl Dövüşü | Gökdeniz'in Oyunu</title>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./apple-touch-icon.png">
   <style>
 #app {
   --bg-obsidian: #1a120b;
@@ -47,7 +48,6 @@ html, body {
   background-color: var(--bg-obsidian);
   color: var(--text-cream);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  touch-action: none;
   overscroll-behavior: none;
 }
 
@@ -55,6 +55,7 @@ html, body {
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100vh;
   height: 100dvh;
   max-width: 960px;
   margin: 0 auto;
@@ -75,6 +76,7 @@ html, body {
   border-bottom: 2px solid var(--border-sand);
   flex-shrink: 0;
   gap: 8px;
+  touch-action: none;
 }
 
 .brand {
@@ -144,6 +146,7 @@ html, body {
   justify-content: center;
   background: #140d07;
   overflow: hidden;
+  touch-action: none;
 }
 
 #game-canvas {
@@ -151,6 +154,7 @@ html, body {
   height: 100%;
   object-fit: contain;
   display: block;
+  touch-action: none;
 }
 
 /* Touch Controls Deck */
@@ -163,6 +167,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  touch-action: none;
 }
 
 .dpad-group {
@@ -285,13 +290,15 @@ html, body {
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(18, 12, 7, 0.92);
+  background: rgba(18, 12, 7, 0.94);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
-  z-index: 30;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 10px max(10px, env(safe-area-inset-bottom, 0px));
+  z-index: 40;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .overlay.hidden {
@@ -305,13 +312,13 @@ html, body {
   background: var(--bg-panel);
   border: 2px solid var(--border-gold);
   border-radius: 18px;
-  padding: 16px;
+  padding: 12px 14px;
   box-shadow: var(--shadow-deep);
 }
 
 .modal-header {
   text-align: center;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .modal-eyebrow {
@@ -323,8 +330,8 @@ html, body {
 }
 
 .modal-title {
-  margin: 4px 0;
-  font-size: 22px;
+  margin: 2px 0;
+  font-size: 20px;
   font-weight: 900;
   color: var(--text-cream);
   letter-spacing: 0.02em;
@@ -332,7 +339,7 @@ html, body {
 
 .modal-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-sand);
 }
 
@@ -340,28 +347,28 @@ html, body {
 .rules-strip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: 5px;
+  margin-bottom: 8px;
 }
 
 .rule-chip {
   background: var(--bg-card);
   border: 1px solid var(--border-sand);
   border-radius: 10px;
-  padding: 6px 4px;
+  padding: 5px 3px;
   text-align: center;
 }
 
 .rule-val {
   display: block;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
   color: var(--accent-gold);
 }
 
 .rule-name {
   display: block;
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-sand);
 }
 
@@ -369,8 +376,8 @@ html, body {
 .mode-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .mode-btn {
@@ -378,8 +385,8 @@ html, body {
   color: var(--text-sand);
   border: 2px solid var(--border-sand);
   border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 13px;
+  padding: 7px 8px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -391,12 +398,12 @@ html, body {
 }
 
 .picker-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-sand);
-  margin: 8px 0 6px;
+  margin: 4px 0 5px;
   display: flex;
   justify-content: space-between;
 }
@@ -404,21 +411,22 @@ html, body {
 .fighter-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
 .fighter-card {
   background: var(--bg-card);
   border: 2px solid var(--border-sand);
   border-radius: 12px;
-  padding: 8px 6px;
+  padding: 6px 4px;
   text-align: center;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
   transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
 }
 
@@ -437,7 +445,7 @@ html, body {
 }
 
 .fighter-portrait {
-  width: min(58px, 100%);
+  width: min(48px, 100%);
   aspect-ratio: 1;
   border-radius: 10px;
   background: #e6b877;
@@ -447,34 +455,45 @@ html, body {
 }
 
 .fighter-name {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 900;
   color: var(--text-cream);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .fighter-skin {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--text-sand);
-  line-height: 1.15;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .enemy-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 10px;
 }
 
 .enemy-pill {
-  flex: 1 1 calc(33.33% - 6px);
   background: var(--bg-card);
   color: var(--text-sand);
   border: 2px solid var(--border-sand);
   border-radius: 8px;
-  padding: 6px;
-  font-size: 13px;
+  padding: 6px 4px;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .enemy-pill.selected {
@@ -489,8 +508,8 @@ html, body {
   color: #fff;
   border: 2px solid #f7b955;
   border-radius: 12px;
-  padding: 13px 16px;
-  font-size: 17px;
+  padding: 12px 14px;
+  font-size: 16px;
   font-weight: 900;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -523,8 +542,12 @@ html, body {
   color: var(--text-muted);
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .kb-hint { display: none; }
+}
+
 /* Landscape mobile optimization for iPhone */
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 520px) and (orientation: landscape) {
   .topbar {
     padding: 4px 10px;
   }
@@ -557,17 +580,24 @@ html, body {
   }
 }
 
-@media (max-width: 390px) {
+@media (max-width: 480px) {
+  .topbar { padding: 6px 10px; gap: 6px; }
+  .brand h1 { font-size: 13.5px; }
+  .mode-tag { font-size: 10.5px; padding: 2px 6px; }
+  .icon-btn { padding: 5px 8px; font-size: 12px; }
+  .controls-deck { padding: 8px 10px 12px; gap: 8px; }
   .dpad-group {
-    grid-template-columns: repeat(2, 54px);
-    grid-template-rows: 46px 52px;
+    grid-template-columns: repeat(2, clamp(48px, 14.5vw, 60px));
+    grid-template-rows: 44px 52px;
     gap: 6px;
   }
-  .btn-slap { width: 58px; height: 104px; }
-  .btn-kick { width: 62px; height: 104px; }
-  .btn-tornado { width: 72px; height: 104px; }
+  .attack-group { gap: 6px; }
+  .btn-slap { width: clamp(54px, 16vw, 66px); height: 102px; }
+  .btn-kick { width: clamp(56px, 16.5vw, 70px); height: 102px; }
+  .btn-tornado { width: clamp(66px, 19.5vw, 82px); height: 102px; }
   .btn-icon { font-size: 20px; }
   .btn-label { font-size: 11px; }
+  .btn-dmg { font-size: 10px; padding: 2px 5px; }
 }
 
   </style>
@@ -588,88 +618,6 @@ html, body {
 
     <section class="arena-stage" aria-label="Çöl Dövüş Arenası">
       <canvas id="game-canvas" width="800" height="440"></canvas>
-
-      <!-- Karakter Seçim Ekranı -->
-      <div id="select-overlay" class="overlay">
-        <div class="modal-card">
-          <div class="modal-header">
-            <span class="modal-eyebrow">GÖKDENİZ ŞEKER SUNAR • 2D KLASİK DÖVÜŞ</span>
-            <h2 class="modal-title">🏜️ Kıllı Karateci Maymunlar</h2>
-            <p class="modal-subtitle">Çöl Dojosunda Savaşçını Seç ve Rakiplerini Devir!</p>
-          </div>
-
-          <div class="rules-strip" aria-label="Oyun Kuralları">
-            <div class="rule-chip">
-              <span class="rule-val">❤️ 25</span>
-              <span class="rule-name">Savaşçı Canı</span>
-            </div>
-            <div class="rule-chip">
-              <span class="rule-val">👋 1</span>
-              <span class="rule-name">Tokat (Sürekli)</span>
-            </div>
-            <div class="rule-chip">
-              <span class="rule-val">🦶 3</span>
-              <span class="rule-name">Tekme (Sürekli)</span>
-            </div>
-            <div class="rule-chip">
-              <span class="rule-val">🌪️ 15</span>
-              <span class="rule-name">Kasırga (11 sn)</span>
-            </div>
-          </div>
-
-          <div class="mode-switch">
-            <button id="mode-tourney" class="mode-btn active" type="button">🏆 Çöl Turnuvası (7 Maç)</button>
-            <button id="mode-single" class="mode-btn" type="button">⚔️ Tek Maç (Rakip Seç)</button>
-          </div>
-
-          <div class="picker-label">
-            <span>Senin Savaşçın</span>
-            <span>8 savaşçı</span>
-          </div>
-          <div id="fighter-grid" class="fighter-grid"></div>
-
-          <div id="enemy-picker-wrap" style="display: none;">
-            <div class="picker-label">
-              <span>Rakip Savaşçı</span>
-            </div>
-            <div id="enemy-row" class="enemy-row"></div>
-          </div>
-
-          <button id="start-fight-btn" class="primary-cta" type="button">🥋 Çölde Dövüşe Başla!</button>
-          <div class="kb-hint">iPhone Dokunmatik Uyumlu • Bilgisayarda: A/D/W (veya Yön Tuşları) + J (Tokat), K (Tekme), L (Kasırga)</div>
-        </div>
-      </div>
-
-      <!-- Maç Sonucu Ekranı -->
-      <div id="result-overlay" class="overlay hidden">
-        <div class="modal-card">
-          <div class="modal-header">
-            <span id="result-eyebrow" class="modal-eyebrow">MAÇ SONUCU</span>
-            <h2 id="result-title" class="modal-title">Kazandın!</h2>
-            <p id="result-desc" class="modal-subtitle"></p>
-          </div>
-          <button id="result-next-btn" class="primary-cta" type="button">Devam Et</button>
-          <button id="result-change-btn" class="secondary-cta" type="button">🐒 Başka Savaşçı Seç</button>
-        </div>
-      </div>
-
-      <!-- iPhone Ana Ekrana Ekleme Rehberi -->
-      <div id="ios-overlay" class="overlay hidden">
-        <div class="modal-card">
-          <div class="modal-header">
-            <span class="modal-eyebrow">iOS / iPHONE OYUN KURULUMU</span>
-            <h2 class="modal-title">📱 iPhone'da Tam Ekran Oyna</h2>
-            <p class="modal-subtitle">Bu oyunu gerçek bir iPhone uygulaması gibi ana ekranına ekleyebilirsin:</p>
-          </div>
-          <ol style="font-size: 14px; line-height: 1.65; color: var(--text-cream); padding-left: 20px; margin: 10px 0 16px;">
-            <li>Oyunun linkini iPhone'da <strong>Safari</strong> ile aç.</li>
-            <li>Alt bardaki <strong>Paylaş</strong> (yukarı oklu kare) düğmesine dokun.</li>
-            <li><strong>"Ana Ekrana Ekle"</strong> seçeneğine bas ve <strong>Ekle</strong> de.</li>
-            <li>Artık iPhone ana ekranındaki <strong>Çöl Dövüşü</strong> ikonundan tam ekran açılır!</li>
-          </ol>
-          <button id="close-ios-btn" class="primary-cta" type="button">Tamam, Anladım! 🥋</button>
-        </div>
-      </div>
     </section>
 
     <!-- iPhone Ergonomik Arcade Kontrol Paneli -->
@@ -702,6 +650,88 @@ html, body {
         </button>
       </div>
     </nav>
+
+    <!-- Karakter Seçim Ekranı -->
+    <div id="select-overlay" class="overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span class="modal-eyebrow">GÖKDENİZ ŞEKER SUNAR • 2D KLASİK DÖVÜŞ</span>
+          <h2 class="modal-title">🏜️ Kıllı Karateci Maymunlar</h2>
+          <p class="modal-subtitle">Çöl Dojosunda Savaşçını Seç ve Rakiplerini Devir!</p>
+        </div>
+
+        <div class="rules-strip" aria-label="Oyun Kuralları">
+          <div class="rule-chip">
+            <span class="rule-val">❤️ 25</span>
+            <span class="rule-name">Savaşçı Canı</span>
+          </div>
+          <div class="rule-chip">
+            <span class="rule-val">👋 1</span>
+            <span class="rule-name">Tokat (Sürekli)</span>
+          </div>
+          <div class="rule-chip">
+            <span class="rule-val">🦶 3</span>
+            <span class="rule-name">Tekme (Sürekli)</span>
+          </div>
+          <div class="rule-chip">
+            <span class="rule-val">🌪️ 15</span>
+            <span class="rule-name">Kasırga (11 sn)</span>
+          </div>
+        </div>
+
+        <div class="mode-switch">
+          <button id="mode-tourney" class="mode-btn active" type="button">🏆 Çöl Turnuvası (7 Maç)</button>
+          <button id="mode-single" class="mode-btn" type="button">⚔️ Tek Maç (Rakip Seç)</button>
+        </div>
+
+        <div class="picker-label">
+          <span>Senin Savaşçın</span>
+          <span>8 savaşçı</span>
+        </div>
+        <div id="fighter-grid" class="fighter-grid"></div>
+
+        <div id="enemy-picker-wrap" style="display: none;">
+          <div class="picker-label">
+            <span>Rakip Savaşçı</span>
+          </div>
+          <div id="enemy-row" class="enemy-row"></div>
+        </div>
+
+        <button id="start-fight-btn" class="primary-cta" type="button">🥋 Çölde Dövüşe Başla!</button>
+        <div class="kb-hint">iPhone Dokunmatik Uyumlu • Bilgisayarda: A/D/W (veya Yön Tuşları) + J (Tokat), K (Tekme), L (Kasırga)</div>
+      </div>
+    </div>
+
+    <!-- Maç Sonucu Ekranı -->
+    <div id="result-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span id="result-eyebrow" class="modal-eyebrow">MAÇ SONUCU</span>
+          <h2 id="result-title" class="modal-title">Kazandın!</h2>
+          <p id="result-desc" class="modal-subtitle"></p>
+        </div>
+        <button id="result-next-btn" class="primary-cta" type="button">Devam Et</button>
+        <button id="result-change-btn" class="secondary-cta" type="button">🐒 Başka Savaşçı Seç</button>
+      </div>
+    </div>
+
+    <!-- iPhone Ana Ekrana Ekleme Rehberi -->
+    <div id="ios-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span class="modal-eyebrow">iOS / iPHONE OYUN KURULUMU</span>
+          <h2 class="modal-title">📱 iPhone'da Tam Ekran Oyna</h2>
+          <p class="modal-subtitle">Bu oyunu gerçek bir iPhone uygulaması gibi ana ekranına ekleyebilirsin:</p>
+        </div>
+        <ol style="font-size: 14px; line-height: 1.65; color: var(--text-cream); padding-left: 20px; margin: 10px 0 16px;">
+          <li>Oyunun linkini iPhone'da <strong>Safari</strong> ile aç.</li>
+          <li>Alt bardaki <strong>Paylaş</strong> (yukarı oklu kare) düğmesine dokun.</li>
+          <li><strong>"Ana Ekrana Ekle"</strong> seçeneğine bas ve <strong>Ekle</strong> de.</li>
+          <li>Artık iPhone ana ekranındaki <strong>Çöl Dövüşü</strong> ikonundan tam ekran açılır!</li>
+        </ol>
+        <button id="close-ios-btn" class="primary-cta" type="button">Tamam, Anladım! 🥋</button>
+      </div>
+    </div>
   </main>
 
   <script src="./game.js"></script>
