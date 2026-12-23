@@ -8,6 +8,8 @@
     KICK_DMG: 3,
     TORNADO_DMG: 15,
     TORNADO_INTERVAL: 11.0, // 11 saniyede bir gelir
+    DEFEND_INTERVAL: 5.0, // Savunma 5 saniyede bir gelir
+    DEFEND_DURATION: 1.25, // Kalkan 1.25 saniye tüm hasarı bloklar
   };
 
   const ROSTER = [
@@ -111,6 +113,15 @@
         this.tone(now, 240, 45, 0.28, 'sawtooth', 0.45);
       } else if (type === 'jump') {
         this.tone(now, 180, 390, 0.11, 'sine', 0.18);
+      } else if (type === 'shield') {
+        // Enerji kalkanı açılış tınısı
+        this.tone(now, 360, 720, 0.14, 'sine', 0.20);
+        this.tone(now + 0.04, 540, 960, 0.14, 'triangle', 0.16);
+      } else if (type === 'block') {
+        // Saldırıyı bloklama / parry sesi
+        this.tone(now, 920, 560, 0.11, 'triangle', 0.30);
+        this.tone(now, 1380, 1100, 0.09, 'sine', 0.22);
+        this.noiseBurst(now, 0.06, 1800, 0.25);
       } else if (type === 'ready') {
         this.tone(now, 523.25, 659.25, 0.09, 'triangle', 0.2);
         this.tone(now + 0.09, 659.25, 783.99, 0.14, 'triangle', 0.22);
@@ -286,6 +297,69 @@
     }
   }
 
+  // Enerji Kalkanı (Savunma - 5 sn'de bir) Görsel Efekti
+  function drawShieldAura(ctx, f, animTime) {
+    const cx = f.x;
+    const cy = f.y - 74;
+    const rx = 56;
+    const ry = 82;
+    const fade = Math.min(1, f.defendActiveTimer / 0.25);
+    const pulse = 1 + Math.sin(animTime * 16) * 0.035;
+    const flash = f.blockFlash > 0 ? Math.min(1, f.blockFlash / 0.18) : 0;
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+
+    // İç saydam enerji kubbesi
+    const grad = ctx.createRadialGradient(0, -10, 12, 0, 0, ry);
+    if (flash > 0) {
+      grad.addColorStop(0, `rgba(220, 253, 255, ${0.42 + flash * 0.35})`);
+      grad.addColorStop(0.7, `rgba(72, 224, 255, ${0.38 + flash * 0.3})`);
+      grad.addColorStop(1, 'rgba(18, 175, 230, 0.72)');
+    } else {
+      grad.addColorStop(0, 'rgba(120, 240, 255, 0.10)');
+      grad.addColorStop(0.72, 'rgba(56, 217, 255, 0.24)');
+      grad.addColorStop(1, 'rgba(34, 196, 245, 0.58)');
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dış parlak çerçeve
+    ctx.strokeStyle = flash > 0 ? '#ffffff' : 'rgba(130, 245, 255, 0.92)';
+    ctx.lineWidth = flash > 0 ? 4.5 : 2.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Dönen enerji yayları
+    ctx.strokeStyle = 'rgba(215, 252, 255, 0.75)';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 2; i++) {
+      const a0 = animTime * 4.2 + i * Math.PI;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx + 5, ry + 4, 0, a0, a0 + 0.95);
+      ctx.stroke();
+    }
+
+    // Rakip yönündeki parlak kalkan kavisi
+    const crestDir = f.face;
+    ctx.strokeStyle = flash > 0 ? '#ffffff' : 'rgba(185, 250, 255, 0.95)';
+    ctx.lineWidth = flash > 0 ? 6 : 4;
+    ctx.beginPath();
+    if (crestDir >= 0) {
+      ctx.ellipse(4, 0, rx - 3, ry - 12, 0, -0.78, 0.78);
+    } else {
+      ctx.ellipse(-4, 0, rx - 3, ry - 12, 0, Math.PI - 0.78, Math.PI + 0.78);
+    }
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   // Dövüşçü Sınıfı
   class Fighter {
     constructor(info, x, face, isPlayer) {
@@ -302,6 +376,12 @@
       this.tornadoTimer = RULES.TORNADO_INTERVAL;
       this.tornadoReadyNotified = false;
 
+      // Savunma kalkanı 5 saniyede bir gelir (oyuncu maç başında hazır başlar)
+      this.defendTimer = isPlayer ? 0 : 3.0;
+      this.defendActiveTimer = 0;
+      this.defendReadyNotified = isPlayer;
+      this.blockFlash = 0;
+
       this.action = 'idle';
       this.actionTime = 0;
       this.actionDuration = 0;
@@ -312,6 +392,14 @@
 
     get tornadoReady() {
       return this.tornadoTimer <= 0;
+    }
+
+    get defendReady() {
+      return this.defendTimer <= 0;
+    }
+
+    get isDefending() {
+      return this.defendActiveTimer > 0 && this.hp > 0;
     }
 
     get onGround() {
@@ -346,6 +434,15 @@
       this.actionDuration = 0.28; // Güçlü ve sonsuz tekme!
       this.didHitCurrentAttack = false;
       sfx.play('kick');
+      return true;
+    }
+
+    startDefend() {
+      if (this.hp <= 0 || this.action === 'ko' || !this.defendReady) return false;
+      this.defendActiveTimer = RULES.DEFEND_DURATION;
+      this.defendTimer = RULES.DEFEND_INTERVAL;
+      this.defendReadyNotified = false;
+      sfx.play('shield');
       return true;
     }
 
@@ -391,6 +488,18 @@
         }
       }
 
+      if (this.hp > 0 && this.defendTimer > 0) {
+        this.defendTimer = Math.max(0, this.defendTimer - dt);
+        if (this.defendTimer === 0 && !this.defendReadyNotified) {
+          this.defendReadyNotified = true;
+        }
+      }
+
+      if (this.defendActiveTimer > 0) {
+        this.defendActiveTimer = Math.max(0, this.defendActiveTimer - dt);
+      }
+
+      if (this.blockFlash > 0) this.blockFlash = Math.max(0, this.blockFlash - dt);
       if (this.hurtFlash > 0) this.hurtFlash = Math.max(0, this.hurtFlash - dt);
       if (this.tornadoWarn > 0) this.tornadoWarn = Math.max(0, this.tornadoWarn - dt);
 
@@ -444,6 +553,11 @@
   const tornadoDmgLabel = document.getElementById('tornado-dmg-label');
   const RING_CIRC = 2 * Math.PI * 32;
 
+  const defendBtn = document.getElementById('btn-defend');
+  const defendRingEl = document.getElementById('defend-ring');
+  const defendLabelEl = document.getElementById('defend-label');
+  const DEFEND_RING_CIRC = 2 * Math.PI * 26;
+
   // Oyun Durumu
   const state = {
     mode: 'tourney',
@@ -484,6 +598,7 @@
     slapQueued: false,
     kickQueued: false,
     tornadoQueued: false,
+    defendQueued: false,
   };
 
   function renderCharacterSelect() {
@@ -652,7 +767,7 @@
     spawnSandBurst(owner.x + owner.face * 36, STAGE.GROUND_Y, 18, '#d99b4e');
   }
 
-  // Yakın Dövüş İsabet Kontrolü (Tokat = 1, Tekme = 3)
+  // Yakın Dövüş İsabet Kontrolü (Tokat = 1, Tekme = 3, Kalkan aktifse = 0)
   function checkMeleeHit(attacker, defender) {
     if (attacker.didHitCurrentAttack || defender.hp <= 0) return;
 
@@ -669,11 +784,21 @@
 
     if (dx >= -18 && dx <= reach && dy < 88) {
       attacker.didHitCurrentAttack = true;
-      const dmg = isKick ? RULES.KICK_DMG : RULES.SLAP_DMG;
-      defender.takeDamage(dmg, attacker.face, isKick ? -225 : -95);
-
       const hitX = attacker.x + attacker.face * (reach * 0.65);
       const hitY = defender.y - 72;
+
+      if (defender.isDefending) {
+        defender.blockFlash = 0.18;
+        attacker.vx = -attacker.face * 155;
+        defender.vx = attacker.face * 55;
+        sfx.play('block');
+        spawnSandBurst(hitX, hitY, 12, '#66ebff');
+        addPopup(defender.x, defender.y - 134, '🛡️ BLOK!', '#74e8ff', false);
+        return;
+      }
+
+      const dmg = isKick ? RULES.KICK_DMG : RULES.SLAP_DMG;
+      defender.takeDamage(dmg, attacker.face, isKick ? -225 : -95);
       spawnSandBurst(hitX, hitY, isKick ? 15 : 8, isKick ? '#ff9f43' : '#ffeaa7');
 
       if (isKick) {
@@ -688,7 +813,7 @@
     }
   }
 
-  // Yapay Zeka Rakip (Aynı kurallar: 25 Can, Tokat 1, Tekme 3, Kasırga 15 / 11sn)
+  // Yapay Zeka Rakip (Aynı kurallar: 25 Can, Tokat 1, Tekme 3, Savunma 5sn, Kasırga 15 / 11sn)
   function updateEnemyAI(dt) {
     const e = state.enemy;
     const p = state.player;
@@ -712,13 +837,20 @@
 
     if (e.canAct()) {
       const incomingTornado = state.tornadoes.find(
-        (t) => t.owner === p && !t.hasHit && Math.abs(t.x - e.x) < 140
+        (t) => t.owner === p && !t.hasHit && Math.abs(t.x - e.x) < 135
       );
-      if (incomingTornado && e.onGround && Math.random() < 0.62) {
-        e.vy = -650;
-        e.action = 'jump';
-        sfx.play('jump');
-        return;
+      if (incomingTornado) {
+        if (e.onGround && Math.random() < 0.55) {
+          e.vy = -650;
+          e.action = 'jump';
+          sfx.play('jump');
+          return;
+        }
+        if (e.defendReady && !e.isDefending && Math.random() < 0.40) {
+          e.startDefend();
+          addPopup(e.x, e.y - 142, '🛡️ KALKAN!', '#66ebff', false);
+          return;
+        }
       }
 
       if (e.tornadoReady && dist < 380 && e.onGround) {
@@ -742,7 +874,16 @@
         const difficultyBoost = state.mode === 'tourney' ? state.tourneyIndex * 0.02 : 0.03;
         state.aiThinkTimer = Math.max(0.22, 0.46 - difficultyBoost + Math.random() * 0.25);
 
-        if (dist <= 104) {
+        if (
+          e.defendReady &&
+          !e.isDefending &&
+          dist <= 105 &&
+          (p.action === 'slap' || p.action === 'kick') &&
+          Math.random() < 0.35
+        ) {
+          e.startDefend();
+          addPopup(e.x, e.y - 142, '🛡️ KALKAN!', '#66ebff', false);
+        } else if (dist <= 104) {
           if (Math.random() < 0.56) {
             e.startSlap();
           } else {
@@ -814,7 +955,7 @@
       sfx.play('lose');
       eyebrow.textContent = 'MAÇ BİTTİ';
       title.textContent = `💥 ${state.enemy.info.name} Kazandı!`;
-      desc.textContent = `${state.player.info.name} düştü ama rövanş zamanı! Kasırgadan zıplayarak kaçabilirsin.`;
+      desc.textContent = `${state.player.info.name} düştü ama rövanş zamanı! 5 sn'de bir gelen Savunma kalkanıyla kasırgayı bile bloklayabilirsin.`;
       nextBtn.textContent = 'Rövanş Yap! 🔥';
       nextBtn.onclick = () => {
         sfx.unlock();
@@ -847,6 +988,32 @@
     }
   }
 
+  function syncDefendButtonUI() {
+    if (!state.player || !defendBtn || !defendLabelEl) return;
+    const p = state.player;
+    if (p.isDefending) {
+      defendBtn.classList.add('is-active');
+      defendBtn.classList.remove('on-cooldown');
+      if (defendRingEl) {
+        const activeFrac = p.defendActiveTimer / RULES.DEFEND_DURATION;
+        defendRingEl.style.strokeDashoffset = String((DEFEND_RING_CIRC * (1 - activeFrac)).toFixed(1));
+      }
+      defendLabelEl.textContent = 'AKTİF';
+    } else if (p.defendTimer <= 0) {
+      defendBtn.classList.remove('is-active', 'on-cooldown');
+      if (defendRingEl) defendRingEl.style.strokeDashoffset = '0';
+      defendLabelEl.textContent = 'KALKAN';
+    } else {
+      defendBtn.classList.remove('is-active');
+      defendBtn.classList.add('on-cooldown');
+      const frac = (RULES.DEFEND_INTERVAL - p.defendTimer) / RULES.DEFEND_INTERVAL;
+      if (defendRingEl) {
+        defendRingEl.style.strokeDashoffset = String((DEFEND_RING_CIRC * (1 - frac)).toFixed(1));
+      }
+      defendLabelEl.textContent = `${p.defendTimer.toFixed(1)}s`;
+    }
+  }
+
   function update(dt) {
     state.animClock += dt;
 
@@ -863,6 +1030,16 @@
 
     if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
     if (state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
+
+    // Acil Savunma Kalkanı: saldırı veya zıplama sırasında bile anında açılır
+    if (!state.matchOver && p.hp > 0 && p.action !== 'ko' && input.defendQueued) {
+      if (p.defendReady) {
+        p.startDefend();
+        addPopup(p.x, p.y - 142, '🛡️ KALKAN!', '#66ebff', false);
+      } else {
+        addPopup(p.x, p.y - 142, `🛡️ ${p.defendTimer.toFixed(1)} sn!`, '#99e9f2', false);
+      }
+    }
 
     if (!state.matchOver && p.canAct()) {
       const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -911,6 +1088,7 @@
     input.slapQueued = false;
     input.kickQueued = false;
     input.tornadoQueued = false;
+    input.defendQueued = false;
 
     updateEnemyAI(dt);
 
@@ -932,7 +1110,7 @@
       }
     }
 
-    // Kasırga (15 Hasar!) hareket & çarpışma
+    // Kasırga (15 Hasar, Kalkan aktifse = 0!) hareket & çarpışma
     for (let i = state.tornadoes.length - 1; i >= 0; i--) {
       const t = state.tornadoes[i];
       t.x += t.vx * dt;
@@ -958,19 +1136,30 @@
         const hitY = target.y > STAGE.GROUND_Y - 108;
         if (hitX && hitY) {
           t.hasHit = true;
-          sfx.play('tornadoHit');
-          target.takeDamage(RULES.TORNADO_DMG, t.face, -380);
-          state.shakeTime = 0.36;
-          state.shakeMag = 9;
-          spawnSandBurst(target.x, target.y - 60, 28, '#f39c12');
-          addPopup(
-            target.x,
-            target.y - 150,
-            `🌪️ KASIRGA! -${RULES.TORNADO_DMG}`,
-            '#ff6b35',
-            true
-          );
-          checkMatchEnd();
+          if (target.isDefending) {
+            target.blockFlash = 0.26;
+            target.vx = t.face * 130;
+            t.life = Math.min(t.life, 0.10);
+            state.shakeTime = 0.20;
+            state.shakeMag = 5;
+            sfx.play('block');
+            spawnSandBurst(target.x, target.y - 65, 24, '#66ebff');
+            addPopup(target.x, target.y - 150, '🛡️ SAVUNMA! (0)', '#5ce1ff', true);
+          } else {
+            sfx.play('tornadoHit');
+            target.takeDamage(RULES.TORNADO_DMG, t.face, -380);
+            state.shakeTime = 0.36;
+            state.shakeMag = 9;
+            spawnSandBurst(target.x, target.y - 60, 28, '#f39c12');
+            addPopup(
+              target.x,
+              target.y - 150,
+              `🌪️ KASIRGA! -${RULES.TORNADO_DMG}`,
+              '#ff6b35',
+              true
+            );
+            checkMatchEnd();
+          }
         }
       }
 
@@ -996,6 +1185,7 @@
     }
 
     syncTornadoButtonUI();
+    syncDefendButtonUI();
   }
 
   // Widescreen Landscape / Portrait Dinamik Sahne Boyutlandırma
@@ -1225,21 +1415,41 @@
     ctx.roundRect(x, barY, w, barH, 6);
     ctx.stroke();
 
+    const pillGap = 6;
+    const pillW = Math.min(132, Math.floor((w - pillGap) / 2));
+    const pillY = barY + barH + 5;
     const tReady = fighter.tornadoReady;
-    const pillText = tReady
-      ? 'KASIRGA HAZIR (15)'
+    const tText = tReady
+      ? (pillW < 105 ? 'KASIRGA!' : 'KASIRGA HAZIR')
       : `Kasırga: ${fighter.tornadoTimer.toFixed(1)}s`;
-    ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = tReady ? '#b5341b' : 'rgba(34, 22, 13, 0.82)';
-    const pillW = Math.min(w, 132);
-    const pillX = alignLeft ? x : x + w - pillW;
-    ctx.beginPath();
-    ctx.roundRect(pillX, barY + barH + 5, pillW, 17, 5);
-    ctx.fill();
 
-    ctx.fillStyle = tReady ? '#ffe6a3' : '#e6ccb2';
+    const dActive = fighter.isDefending;
+    const dReady = fighter.defendReady;
+    const dText = dActive
+      ? 'Kalkan: AKTİF'
+      : dReady
+        ? (pillW < 105 ? 'KALKAN!' : 'Kalkan: HAZIR')
+        : `Kalkan: ${fighter.defendTimer.toFixed(1)}s`;
+
+    const tPillX = alignLeft ? x : x + w - pillW;
+    const dPillX = alignLeft ? x + pillW + pillGap : x + w - pillW * 2 - pillGap;
+
+    ctx.font = `800 ${pillW < 105 ? 9.5 : 10}px -apple-system, BlinkMacSystemFont, sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText(pillText, pillX + pillW / 2, barY + barH + 17);
+
+    ctx.fillStyle = tReady ? '#b5341b' : 'rgba(34, 22, 13, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(tPillX, pillY, pillW, 17, 5);
+    ctx.fill();
+    ctx.fillStyle = tReady ? '#ffe6a3' : '#e6ccb2';
+    ctx.fillText(tText, tPillX + pillW / 2, pillY + 12);
+
+    ctx.fillStyle = dActive ? '#1298be' : dReady ? '#146d8c' : 'rgba(34, 22, 13, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(dPillX, pillY, pillW, 17, 5);
+    ctx.fill();
+    ctx.fillStyle = dActive ? '#ffffff' : dReady ? '#a6f4ff' : '#9ad9e8';
+    ctx.fillText(dText, dPillX + pillW / 2, pillY + 12);
 
     ctx.restore();
   }
@@ -1269,6 +1479,9 @@
           actionProgress: progress,
           hurtFlash: f.hurtFlash,
         });
+        if (f.isDefending) {
+          drawShieldAura(ctx, f, state.animClock);
+        }
       }
 
       drawFighterTag(
@@ -1451,8 +1664,9 @@
       applyMoveState(false, false);
     });
 
-    // 4 Dairesel Aksiyon Butonu (Tokat, Zıpla, Tekme, Kasırga — anında çoklu dokunmatik)
+    // 5 Dairesel Aksiyon Butonu (Savunma, Tokat, Zıpla, Tekme, Kasırga — anında çoklu dokunmatik)
     const tapActions = [
+      { id: 'btn-defend', queueProp: 'defendQueued' },
       { id: 'btn-slap', queueProp: 'slapQueued' },
       { id: 'btn-jump', queueProp: 'jumpQueued' },
       { id: 'btn-kick', queueProp: 'kickQueued' },
@@ -1479,6 +1693,7 @@
       if (k === 'arrowleft' || k === 'a') input.left = true;
       if (k === 'arrowright' || k === 'd') input.right = true;
       if (k === 'arrowup' || k === 'w') input.jumpQueued = true;
+      if (k === 'arrowdown' || k === 's' || k === '4') input.defendQueued = true;
       if (k === 'j' || k === '1') input.slapQueued = true;
       if (k === 'k' || k === '2') input.kickQueued = true;
       if (k === 'l' || k === '3' || k === ' ') input.tornadoQueued = true;
