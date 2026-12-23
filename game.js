@@ -14,11 +14,11 @@
 
   const ROSTER = [
     { id: 'tiri', name: 'Tırı', skinLabel: 'Kıllı Karateci Maymun' },
-    { id: 'hirs', name: 'Hırs', skinLabel: 'Kıllı Karateci Maymun' },
-    { id: 'keko', name: 'Keko', skinLabel: 'Kıllı Karateci Maymun' },
-    { id: 'peki', name: 'Peki', skinLabel: 'Kıllı Karateci Maymun' },
-    { id: 'teki', name: 'Teki', skinLabel: 'Kıllı Karateci Maymun' },
-    { id: 'keki', name: 'Keki', skinLabel: 'Kıllı Karateci Maymun' },
+    { id: 'hirs', name: 'Hırs', skinLabel: 'Komando Fil', sprite: 'hirs_', icon: '🐘' },
+    { id: 'keko', name: 'Keko', skinLabel: 'Matrix Kedisi', sprite: 'keko_', icon: '🐈‍⬛' },
+    { id: 'peki', name: 'Peki', skinLabel: 'Boksör Istakoz', sprite: 'peki_', icon: '🦞' },
+    { id: 'teki', name: 'Teki', skinLabel: 'Maceracı Kertenkele', sprite: 'teki_', icon: '🦎' },
+    { id: 'keki', name: 'Keki', skinLabel: 'Ajan Zebra', sprite: 'keki_', icon: '🦓' },
     { id: 'goko', name: 'Göko', skinLabel: 'Turuncu Karateci', sprite: 'goko_' },
     { id: 'barney', name: 'Barney İTİ', skinLabel: 'Kapüşonlu Dövüşçü', sprite: 'barney_', icon: '🐶' },
   ];
@@ -32,22 +32,9 @@
     RIGHT_WALL: 738,
   };
 
-  // Görsel Varlık Yükleyici (Nano Banana ile üretilen gerçek 2D oyun görselleri)
-  const ASSET_PATHS = window.EMBEDDED_ASSETS || {
+  // Görsel Varlık Yükleyici
+  const ASSET_PATHS = {
     bg: './assets/desert_bg.jpg',
-    goko_idle: './assets/goko_idle.png',
-    barney_idle: './assets/barney_idle.png',
-    goko_portrait: './assets/goko_portrait.png',
-    barney_portrait: './assets/barney_portrait.png',
-    goko_kick: './assets/goko_kick.png',
-    barney_kick: './assets/barney_kick.png',
-    goko_slap: './assets/goko_slap.png',
-    barney_slap: './assets/barney_slap.png',
-    goko_jump: './assets/goko_jump.png',
-    barney_jump: './assets/barney_jump.png',
-    goko_hurt: './assets/goko_hurt.png',
-    barney_hurt: './assets/barney_hurt.png',
-
     portrait: './apple-touch-icon.png',
     idle: './assets/monkey_idle.png',
     slap: './assets/monkey_slap.png',
@@ -55,6 +42,44 @@
     hurt: './assets/monkey_hurt.png',
     jump: './assets/monkey_jump.png',
     tornado: './assets/tornado.png',
+    ...Object.fromEntries(
+      ROSTER.filter((f) => f.sprite).flatMap((f) =>
+        ['idle', 'slap', 'kick', 'jump', 'hurt', 'portrait'].map((pose) => {
+          const key = f.sprite + pose;
+          return [key, './assets/' + key + '.png'];
+        })
+      )
+    ),
+    ...window.EMBEDDED_ASSETS,
+  };
+
+  // Yeni kare sprite'larda görünen çizimin sınırları (şeffaf kenar boşluğunu hesaba kat).
+  const SPRITE_BOUNDS = {
+    hirs_idle: [57, 20, 382, 454],
+    hirs_slap: [22, 31, 465, 438],
+    hirs_kick: [23, 26, 462, 447],
+    hirs_jump: [56, 22, 377, 392],
+    hirs_hurt: [23, 22, 452, 469],
+    keko_idle: [42, 12, 376, 473],
+    keko_slap: [24, 20, 451, 465],
+    keko_kick: [34, 29, 446, 456],
+    keko_jump: [60, 11, 340, 410],
+    keko_hurt: [9, 37, 448, 455],
+    peki_idle: [75, 6, 343, 466],
+    peki_slap: [22, 6, 482, 464],
+    peki_kick: [32, 10, 461, 464],
+    peki_jump: [56, 11, 374, 394],
+    peki_hurt: [10, 10, 450, 488],
+    teki_idle: [58, 8, 373, 469],
+    teki_slap: [28, 10, 459, 464],
+    teki_kick: [41, 8, 448, 468],
+    teki_jump: [59, 14, 356, 388],
+    teki_hurt: [52, 22, 401, 468],
+    keki_idle: [68, 7, 365, 490],
+    keki_slap: [24, 11, 447, 487],
+    keki_kick: [47, 14, 434, 484],
+    keki_jump: [79, 14, 337, 427],
+    keki_hurt: [44, 14, 400, 492],
   };
 
   const IMAGES = {};
@@ -174,7 +199,7 @@
 
   const sfx = new ArcadeAudio();
 
-  // Nano Banana "Kıllı Karateci Maymun" Sprite Çizici
+  // Savaşçı Sprite Çizici
   function drawFighterSprite(ctx, opts) {
     const {
       x,
@@ -226,7 +251,8 @@
       squashY = 1 + breath * 0.022;
     }
 
-    const img = IMAGES[(opts.sprite || '') + spriteKey];
+    const assetKey = (opts.sprite || '') + spriteKey;
+    const img = IMAGES[assetKey];
 
     ctx.save();
     ctx.translate(x, y);
@@ -254,14 +280,18 @@
     ctx.scale(squashX, squashY);
 
     if (isLoaded(img)) {
-      const aspect = img.naturalWidth / img.naturalHeight;
+      const bounds = img.naturalWidth === 512 && img.naturalHeight === 512
+        ? SPRITE_BOUNDS[assetKey]
+        : undefined;
+      const [sx, sy, sw, sh] = bounds || [0, 0, img.naturalWidth, img.naturalHeight];
+      const aspect = sw / sh;
       const drawH = targetH;
       const drawW = drawH * aspect;
 
       if (hurtFlash > 0) {
         ctx.filter = 'brightness(1.85) contrast(1.1)';
       }
-      ctx.drawImage(img, -drawW / 2, -drawH + 4, drawW, drawH);
+      ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2, -drawH + 4, drawW, drawH);
       ctx.filter = 'none';
 
       // Tokat & Tekme vuruş efekti yayları
@@ -1499,13 +1529,18 @@
     } else {
       const center = STAGE.W * 0.5;
       drawFighterSprite(ctx, {
+        sprite: ROSTER[state.selectedP1].sprite,
         x: center - 165,
         y: STAGE.GROUND_Y,
         face: 1,
         animTime: state.animClock,
         action: 'idle',
       });
+      const previewEnemy = state.selectedP2 === state.selectedP1
+        ? (state.selectedP1 + 1) % ROSTER.length
+        : state.selectedP2;
       drawFighterSprite(ctx, {
+        sprite: ROSTER[previewEnemy].sprite,
         x: center + 165,
         y: STAGE.GROUND_Y,
         face: -1,
