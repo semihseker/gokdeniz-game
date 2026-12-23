@@ -180,97 +180,65 @@ html, body {
   touch-action: none;
 }
 
-/* Virtual Arcade Thumbstick (Left) */
-.joystick-zone {
+/* Sleek Horizontal Left/Right Movement Capsule (Left) */
+.move-pad {
   position: relative;
-  width: 132px;
-  height: 122px;
+  width: 144px;
+  height: 66px;
+  border-radius: 999px;
+  background: rgba(18, 11, 6, 0.50);
+  border: 1px solid rgba(240, 180, 75, 0.34);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.45),
+    0 6px 18px rgba(0, 0, 0, 0.40);
+  padding: 4px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 10px;
   touch-action: none;
   flex-shrink: 0;
 }
 
-.joystick-base {
-  position: relative;
-  width: 112px;
-  height: 112px;
+.dir-btn {
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 42%, rgba(255, 224, 170, 0.10) 0%, rgba(20, 12, 6, 0.64) 68%, rgba(12, 7, 3, 0.80) 100%);
-  border: 1.5px solid rgba(240, 180, 75, 0.42);
-  box-shadow:
-    inset 0 2px 14px rgba(0, 0, 0, 0.55),
-    0 6px 18px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(240, 196, 110, 0.42);
+  background: radial-gradient(circle at 35% 28%, rgba(255, 232, 180, 0.14) 0%, rgba(24, 15, 8, 0.68) 76%);
+  color: rgba(253, 240, 210, 0.90);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: inset 0 1px 5px rgba(255, 255, 255, 0.12), 0 3px 10px rgba(0, 0, 0, 0.42);
+  transition: transform 0.06s ease, border-color 0.08s ease, background 0.08s ease, color 0.08s ease;
+  touch-action: none;
+}
+
+.dir-btn svg {
+  width: 26px;
+  height: 26px;
+  display: block;
   pointer-events: none;
 }
 
-.joystick-base::after {
-  content: "";
-  position: absolute;
-  inset: 14px;
-  border-radius: 50%;
-  border: 1px dashed rgba(240, 180, 75, 0.22);
-  pointer-events: none;
+.dir-btn.pressed,
+.dir-btn:active {
+  transform: scale(0.91);
+  border-color: rgba(255, 212, 108, 0.92);
+  background: radial-gradient(circle at 35% 28%, rgba(255, 210, 100, 0.34) 0%, rgba(64, 38, 12, 0.80) 78%);
+  color: #ffe299;
 }
 
-.stick-chevron {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  color: rgba(253, 232, 190, 0.48);
-  transition: color 0.08s ease, transform 0.08s ease;
-}
-
-.stick-chevron.up { top: 6px; left: 50%; transform: translateX(-50%); }
-.stick-chevron.left { left: 6px; top: 50%; transform: translateY(-50%); }
-.stick-chevron.right { right: 6px; top: 50%; transform: translateY(-50%); }
-
-.joystick-base.dir-left .stick-chevron.left,
-.joystick-base.dir-right .stick-chevron.right,
-.joystick-base.dir-up .stick-chevron.up {
-  color: #ffd06b;
-}
-
-.joystick-knob {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #ffe19e 0%, #e59b32 52%, #9a5713 100%);
-  border: 2px solid rgba(255, 240, 200, 0.72);
-  box-shadow:
-    inset 0 2px 5px rgba(255, 255, 255, 0.42),
-    inset 0 -3px 6px rgba(60, 28, 4, 0.45),
-    0 5px 14px rgba(0, 0, 0, 0.55);
-  transform: translate3d(0px, 0px, 0px);
-  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.joystick-knob.dragging {
-  transition: none;
-}
-
-.joystick-knob::after {
-  content: "";
-  position: absolute;
-  inset: 9px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 244, 214, 0.36);
-}
-
-/* Ergonomic 4-Button Circular Smoked-Glass Arc (Right) */
+/* Symmetrical 4-Button Console/Arcade Diamond (Right) */
 .action-cluster {
   position: relative;
-  width: 198px;
-  height: 126px;
+  width: 196px;
+  height: 142px;
   flex-shrink: 0;
   touch-action: none;
 }
@@ -343,13 +311,13 @@ html, body {
   z-index: 4;
 }
 
-/* Individual Arc Positions & Accent Rims */
+/* Diamond Positions: Jump (6), Slap (9), Kick (12), Tornado (3) */
 .btn-slap {
   width: 56px;
   height: 56px;
   left: 4px;
-  bottom: 8px;
-  border-color: rgba(75, 224, 114, 0.82);
+  bottom: 42px;
+  border-color: rgba(75, 224, 114, 0.85);
   box-shadow:
     inset 0 0 14px rgba(69, 184, 92, 0.28),
     0 5px 14px rgba(0, 0, 0, 0.45);
@@ -358,23 +326,23 @@ html, body {
 .btn-slap .dmg-badge { background: #269946; }
 
 .btn-jump {
-  width: 48px;
-  height: 48px;
-  left: 70px;
+  width: 54px;
+  height: 54px;
+  left: 64px;
   bottom: 2px;
-  border-color: rgba(245, 208, 138, 0.72);
+  border-color: rgba(248, 214, 134, 0.88);
   box-shadow:
-    inset 0 0 12px rgba(245, 208, 138, 0.20),
+    inset 0 0 14px rgba(248, 214, 134, 0.26),
     0 5px 14px rgba(0, 0, 0, 0.45);
 }
-.btn-jump svg.act-svg { width: 19px; height: 19px; color: #fce1a6; }
+.btn-jump svg.act-svg { width: 21px; height: 21px; color: #ffe7a8; }
 
 .btn-kick {
   width: 58px;
   height: 58px;
-  left: 56px;
-  bottom: 60px;
-  border-color: rgba(255, 140, 56, 0.88);
+  left: 62px;
+  bottom: 82px;
+  border-color: rgba(255, 140, 56, 0.90);
   box-shadow:
     inset 0 0 15px rgba(255, 128, 36, 0.30),
     0 5px 14px rgba(0, 0, 0, 0.45);
@@ -398,10 +366,10 @@ html, body {
 }
 
 .btn-tornado {
-  width: 68px;
-  height: 68px;
+  width: 66px;
+  height: 66px;
   left: 126px;
-  bottom: 44px;
+  bottom: 38px;
   border: none;
   background: radial-gradient(circle at 35% 28%, rgba(255, 140, 60, 0.32) 0%, rgba(120, 26, 12, 0.78) 72%);
   animation: tornadoReadyPulse 1.6s ease-in-out infinite;
@@ -774,16 +742,17 @@ html, body {
     pointer-events: none;
     z-index: 20;
   }
-  .joystick-zone {
-    transform: scale(0.86);
+  .move-pad {
+    transform: scale(0.90);
     transform-origin: bottom left;
+    background: rgba(16, 10, 6, 0.40);
     pointer-events: auto;
   }
-  .joystick-base {
-    background: radial-gradient(circle at 50% 42%, rgba(255, 224, 170, 0.08) 0%, rgba(16, 10, 6, 0.40) 70%, rgba(10, 6, 2, 0.56) 100%);
+  .dir-btn {
+    background: radial-gradient(circle at 35% 28%, rgba(255, 232, 180, 0.14) 0%, rgba(16, 10, 6, 0.48) 78%);
   }
   .action-cluster {
-    transform: scale(0.86);
+    transform: scale(0.85);
     transform-origin: bottom right;
     pointer-events: auto;
   }
@@ -842,13 +811,13 @@ html, body {
   .controls-deck {
     padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px));
   }
-  .joystick-zone {
-    transform: scale(0.9);
+  .move-pad {
+    transform: scale(0.90);
     transform-origin: bottom left;
     margin-right: -12px;
   }
   .action-cluster {
-    transform: scale(0.9);
+    transform: scale(0.88);
     transform-origin: bottom right;
     margin-left: -18px;
   }
@@ -894,21 +863,19 @@ html, body {
       <canvas id="game-canvas" width="800" height="440"></canvas>
     </section>
 
-    <!-- Modern Arcade Sanal Joystick + Dairesel Cam SVG Kontrol Paneli -->
+    <!-- Sol: Yalnızca Sol/Sağ Kapsülü • Sağ: 4 Butonlu Arcade Elmas (Altta Zıpla) -->
     <nav class="controls-deck" aria-label="Oyun Kontrolleri">
-      <div id="joystick-zone" class="joystick-zone" aria-label="Hareket Kolu">
-        <div id="joystick-base" class="joystick-base">
-          <svg class="stick-chevron up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="6 15 12 9 18 15"></polyline>
+      <div id="move-pad" class="move-pad" aria-label="Sola ve Sağa Hareket">
+        <button id="btn-left" class="dir-btn" type="button" aria-label="Sola Git">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 5 8 12 15 19"></polyline>
           </svg>
-          <svg class="stick-chevron left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="15 6 9 12 15 18"></polyline>
+        </button>
+        <button id="btn-right" class="dir-btn" type="button" aria-label="Sağa Git">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 5 16 12 9 19"></polyline>
           </svg>
-          <svg class="stick-chevron right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="9 6 15 12 9 18"></polyline>
-          </svg>
-          <div id="joystick-knob" class="joystick-knob"></div>
-        </div>
+        </button>
       </div>
 
       <div class="action-cluster">
@@ -1045,6 +1012,6 @@ html, body {
     </div>
   </main>
 
-  <script src="./game.js"></script>
+  <script src="./game.js?v=3"></script>
 </body>
 </html>

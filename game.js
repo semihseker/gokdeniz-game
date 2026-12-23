@@ -1356,131 +1356,100 @@
   }
 
   function setupControls() {
-    // Sanal Arcade Joystick (Çoklu dokunmatik + fare sürükleme)
-    const stickZone = document.getElementById('joystick-zone');
-    const stickBase = document.getElementById('joystick-base');
-    const stickKnob = document.getElementById('joystick-knob');
-    const MAX_TRAVEL = 34;
+    // Sol Yatay Hareket Kapsülü (#move-pad: yalnızca Sol/Sağ, kaydırarak anında geçiş)
+    const movePad = document.getElementById('move-pad');
+    const btnLeft = document.getElementById('btn-left');
+    const btnRight = document.getElementById('btn-right');
+    const padTouchIds = new Set();
 
-    let stickTouchId = null;
-    let stickMouseDown = false;
-    let upLatched = false;
-
-    function resetStick() {
-      stickTouchId = null;
-      stickMouseDown = false;
-      upLatched = false;
-      input.left = false;
-      input.right = false;
-      if (stickKnob) {
-        stickKnob.classList.remove('dragging');
-        stickKnob.style.transform = 'translate3d(0px, 0px, 0px)';
-      }
-      if (stickBase) {
-        stickBase.classList.remove('dir-left', 'dir-right', 'dir-up');
-      }
+    function applyMoveState(leftOn, rightOn) {
+      input.left = leftOn;
+      input.right = rightOn;
+      if (btnLeft) btnLeft.classList.toggle('pressed', leftOn);
+      if (btnRight) btnRight.classList.toggle('pressed', rightOn);
     }
 
-    function applyStickPoint(clientX, clientY) {
-      if (!stickBase || !stickKnob) return;
-      const rect = stickBase.getBoundingClientRect();
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
-      const scaleFactor = rect.width / 112 || 1;
-      let dx = (clientX - cx) / scaleFactor;
-      let dy = (clientY - cy) / scaleFactor;
+    function evaluateMoveTouches(touchList) {
+      if (!movePad) return;
+      const rect = movePad.getBoundingClientRect();
+      const midX = rect.left + rect.width * 0.5;
+      let leftOn = false;
+      let rightOn = false;
+      const activeIds = new Set();
 
-      const dist = Math.hypot(dx, dy);
-      if (dist > MAX_TRAVEL) {
-        const k = MAX_TRAVEL / dist;
-        dx *= k;
-        dy *= k;
+      for (let i = 0; i < touchList.length; i++) {
+        const t = touchList[i];
+        activeIds.add(t.identifier);
+        if (!padTouchIds.has(t.identifier)) continue;
+        if (t.clientX < midX - 2) leftOn = true;
+        else if (t.clientX > midX + 2) rightOn = true;
       }
 
-      stickKnob.classList.add('dragging');
-      stickKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
-
-      const isLeft = dx < -10;
-      const isRight = dx > 10;
-      input.left = isLeft;
-      input.right = isRight;
-
-      const isUp = dy < -22 && Math.abs(dy) > Math.abs(dx) * 0.55;
-      if (isUp && !upLatched) {
-        upLatched = true;
-        input.jumpQueued = true;
-      } else if (dy > -12) {
-        upLatched = false;
+      for (const id of padTouchIds) {
+        if (!activeIds.has(id)) padTouchIds.delete(id);
       }
 
-      stickBase.classList.toggle('dir-left', isLeft);
-      stickBase.classList.toggle('dir-right', isRight);
-      stickBase.classList.toggle('dir-up', isUp);
+      applyMoveState(leftOn, rightOn);
     }
 
-    if (stickZone) {
-      stickZone.addEventListener(
+    if (movePad) {
+      movePad.addEventListener(
         'touchstart',
         (ev) => {
           ev.preventDefault();
           sfx.unlock();
-          if (stickTouchId !== null) return;
-          const t = ev.changedTouches[0];
-          if (!t) return;
-          stickTouchId = t.identifier;
-          applyStickPoint(t.clientX, t.clientY);
+          for (let i = 0; i < ev.changedTouches.length; i++) {
+            padTouchIds.add(ev.changedTouches[i].identifier);
+          }
+          evaluateMoveTouches(ev.touches);
         },
         { passive: false }
       );
 
-      stickZone.addEventListener(
+      movePad.addEventListener(
         'touchmove',
         (ev) => {
-          if (stickTouchId === null) return;
-          for (let i = 0; i < ev.changedTouches.length; i++) {
-            const t = ev.changedTouches[i];
-            if (t.identifier === stickTouchId) {
-              ev.preventDefault();
-              applyStickPoint(t.clientX, t.clientY);
-              break;
-            }
-          }
+          ev.preventDefault();
+          evaluateMoveTouches(ev.touches);
         },
         { passive: false }
       );
 
-      const handleStickTouchEnd = (ev) => {
-        if (stickTouchId === null) return;
+      const handleMoveEnd = (ev) => {
+        ev.preventDefault();
         for (let i = 0; i < ev.changedTouches.length; i++) {
-          if (ev.changedTouches[i].identifier === stickTouchId) {
-            ev.preventDefault();
-            resetStick();
-            break;
-          }
+          padTouchIds.delete(ev.changedTouches[i].identifier);
         }
+        evaluateMoveTouches(ev.touches);
       };
 
-      stickZone.addEventListener('touchend', handleStickTouchEnd, { passive: false });
-      stickZone.addEventListener('touchcancel', handleStickTouchEnd, { passive: false });
-
-      stickZone.addEventListener('mousedown', (ev) => {
-        ev.preventDefault();
-        sfx.unlock();
-        stickMouseDown = true;
-        applyStickPoint(ev.clientX, ev.clientY);
-      });
-
-      window.addEventListener('mousemove', (ev) => {
-        if (!stickMouseDown) return;
-        applyStickPoint(ev.clientX, ev.clientY);
-      });
-
-      window.addEventListener('mouseup', () => {
-        if (stickMouseDown) resetStick();
-      });
+      movePad.addEventListener('touchend', handleMoveEnd, { passive: false });
+      movePad.addEventListener('touchcancel', handleMoveEnd, { passive: false });
     }
 
-    window.addEventListener('blur', resetStick);
+    // Masaüstü fare desteği (Sol / Sağ)
+    [
+      { el: btnLeft, isLeft: true },
+      { el: btnRight, isLeft: false },
+    ].forEach(({ el, isLeft }) => {
+      if (!el) return;
+      el.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        sfx.unlock();
+        applyMoveState(isLeft, !isLeft);
+      });
+      const release = () => {
+        if (isLeft && input.left) applyMoveState(false, input.right);
+        if (!isLeft && input.right) applyMoveState(input.left, false);
+      };
+      el.addEventListener('mouseup', release);
+      el.addEventListener('mouseleave', release);
+    });
+
+    window.addEventListener('blur', () => {
+      padTouchIds.clear();
+      applyMoveState(false, false);
+    });
 
     // 4 Dairesel Aksiyon Butonu (Tokat, Zıpla, Tekme, Kasırga — anında çoklu dokunmatik)
     const tapActions = [
